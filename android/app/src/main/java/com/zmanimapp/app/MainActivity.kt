@@ -1,0 +1,758 @@
+package com.zmanimapp.app
+
+import android.Manifest
+import android.animation.ObjectAnimator
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.location.Geocoder
+import android.location.Location
+import android.location.LocationManager
+import android.os.Bundle
+import android.os.Looper
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.animation.LinearInterpolator
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.ceil
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var locationText: TextView
+    private lateinit var dateText: TextView
+    private lateinit var hebrewDateText: TextView
+    private lateinit var recyclerView: RecyclerView
+    private lateinit var shabbatBanner: LinearLayout
+    private lateinit var parshahText: TextView
+    private lateinit var omerBanner: LinearLayout
+    private lateinit var omerText: TextView
+    private lateinit var adapter: ZmanAdapter
+    private var spinAnimator: ObjectAnimator? = null
+
+    private var currentLat: Double? = null
+    private var currentLng: Double? = null
+    private var selectedDate: Date = Date()
+
+    private val locationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) detectLocation() else useFallbackLocation()
+        }
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+    private fun color(res: Int): Int = ContextCompat.getColor(this, res)
+
+    private fun roundRect(fillColor: Int, radiusDp: Int, strokeColor: Int? = null, strokeWidthDp: Int = 0): GradientDrawable {
+        val d = GradientDrawable()
+        d.shape = GradientDrawable.RECTANGLE
+        d.cornerRadius = dp(radiusDp).toFloat()
+        d.setColor(fillColor)
+        if (strokeColor != null) d.setStroke(dp(strokeWidthDp), strokeColor)
+        return d
+    }
+
+    private fun oval(fillColor: Int?, strokeColor: Int? = null, strokeWidthDp: Int = 0): GradientDrawable {
+        val d = GradientDrawable()
+        d.shape = GradientDrawable.OVAL
+        d.setColor(fillColor ?: Color.TRANSPARENT)
+        if (strokeColor != null) d.setStroke(dp(strokeWidthDp), strokeColor)
+        return d
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        locationText = findViewById(R.id.locationText)
+        dateText = findViewById(R.id.dateText)
+        hebrewDateText = findViewById(R.id.hebrewDateText)
+        recyclerView = findViewById(R.id.zmanimRecyclerView)
+        shabbatBanner = findViewById(R.id.shabbatBanner)
+        parshahText = findViewById(R.id.parshahText)
+        omerBanner = findViewById(R.id.omerBanner)
+        omerText = findViewById(R.id.omerText)
+
+        adapter = ZmanAdapter(emptyList())
+        recyclerView.layoutManager = LinearLayoutManager(this)
+        recyclerView.adapter = adapter
+
+        findViewById<View>(R.id.refreshButtonBox).setOnClickListener { handleReload() }
+        findViewById<ImageButton>(R.id.editLocationButton).setOnClickListener { showLocationDialog() }
+        findViewById<ImageButton>(R.id.settingsButton).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        findViewById<View>(R.id.dateRow).setOnClickListener {
+            if (SettingsManager.load(this).useHebrewCalendar) showHebrewDatePicker() else showCustomDatePicker()
+        }
+
+        requestLocationOrFallback()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (currentLat != null && currentLng != null) {
+            loadZmanim()
+        }
+    }
+
+
+    private fun requestLocationOrFallback() {
+        val fineGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (fineGranted || coarseGranted) {
+            detectLocation()
+        } else {
+            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+    }
+
+    private fun detectLocation() {
+        locationText.text = "Detecting..."
+        val lm = getSystemService(LOCATION_SERVICE) as LocationManager
+        val fineGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fineGranted && !coarseGranted) {
+            useFallbackLocation()
+            return
+        }
+
+        var best: Location? = null
+        try {
+            for (provider in lm.getProviders(true)) {
+                val loc = lm.getLastKnownLocation(provider) ?: continue
+                if (best == null || loc.accuracy < best!!.accuracy) best = loc
+            }
+        } catch (e: SecurityException) { }
+
+        if (best != null) {
+            onLocationResolved(best.latitude, best.longitude)
+            return
+        }
+
+        val provider = if (fineGranted) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
+        try {
+            if (lm.isProviderEnabled(provider)) {
+                lm.requestSingleUpdate(provider, { loc -> onLocationResolved(loc.latitude, loc.longitude) }, Looper.getMainLooper())
+            } else {
+                useFallbackLocation()
+            }
+        } catch (e: SecurityException) {
+            useFallbackLocation()
+        }
+    }
+
+    private fun handleReload() {
+        selectedDate = Date()
+        val refreshIcon = findViewById<ImageView>(R.id.refreshIcon)
+        val refreshBox = findViewById<View>(R.id.refreshButtonBox)
+
+        spinAnimator?.cancel()
+        spinAnimator = ObjectAnimator.ofFloat(refreshIcon, "rotation", 0f, 360f).apply {
+            duration = 700
+            repeatCount = ObjectAnimator.INFINITE
+            interpolator = LinearInterpolator()
+            start()
+        }
+        refreshBox.isEnabled = false
+
+        locationText.text = "Detecting..."
+        val lm = getSystemService(LOCATION_SERVICE) as LocationManager
+        val fineGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+        fun finish() {
+            spinAnimator?.cancel()
+            spinAnimator = null
+            refreshIcon.rotation = 0f
+            refreshBox.isEnabled = true
+        }
+
+        if (!fineGranted && !coarseGranted) {
+            useFallbackLocation()
+            finish()
+            return
+        }
+
+        val provider = if (fineGranted) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
+        try {
+            if (lm.isProviderEnabled(provider)) {
+                lm.requestSingleUpdate(provider, { loc ->
+                    onLocationResolved(loc.latitude, loc.longitude)
+                    finish()
+                }, Looper.getMainLooper())
+                android.os.Handler(Looper.getMainLooper()).postDelayed({
+                    if (!refreshBox.isEnabled) {
+                        detectLocation()
+                        finish()
+                    }
+                }, 6000)
+            } else {
+                detectLocation()
+                finish()
+            }
+        } catch (e: SecurityException) {
+            detectLocation()
+            finish()
+        }
+    }
+
+    private fun useFallbackLocation() {
+        onLocationResolved(40.7128, -74.0060, "New York, NY (default)")
+    }
+
+    private fun onLocationResolved(lat: Double, lng: Double, presetName: String? = null) {
+        currentLat = lat
+        currentLng = lng
+
+        getSharedPreferences("CapacitorStorage", MODE_PRIVATE).edit()
+            .putString("zgo_last_lat", lat.toString())
+            .putString("zgo_last_lng", lng.toString())
+            .apply()
+
+        if (presetName != null) {
+            locationText.text = presetName
+            loadZmanim()
+        } else {
+            locationText.text = "Detecting..."
+            loadZmanim()
+            Thread {
+                val name = reverseGeocode(lat, lng)
+                runOnUiThread { locationText.text = name }
+            }.start()
+        }
+    }
+
+    private fun reverseGeocode(lat: Double, lng: Double): String {
+        try {
+            val geocoder = Geocoder(this, Locale.getDefault())
+            @Suppress("DEPRECATION")
+            val addr = geocoder.getFromLocation(lat, lng, 1)?.firstOrNull()
+            if (addr != null) {
+                val locality = addr.locality ?: addr.subAdminArea ?: addr.adminArea
+                if (locality != null) {
+                    val region = addr.adminArea
+                    val parts = listOfNotNull(locality, if (region != locality) region else null)
+                    if (parts.isNotEmpty()) return parts.joinToString(", ")
+                }
+            }
+        } catch (e: Exception) { }
+
+        return try {
+            val urlStr = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=$lat&longitude=$lng&localityLanguage=en"
+            val conn = URL(urlStr).openConnection() as HttpURLConnection
+            conn.connectTimeout = 8000
+            conn.readTimeout = 8000
+            conn.requestMethod = "GET"
+            val reader = BufferedReader(InputStreamReader(conn.inputStream))
+            val sb = StringBuilder()
+            var line: String?
+            while (reader.readLine().also { line = it } != null) sb.append(line)
+            reader.close()
+            conn.disconnect()
+            val obj = JSONObject(sb.toString())
+            val city = obj.optString("city", "").ifBlank { obj.optString("locality", "") }
+            val region = obj.optString("principalSubdivision", "")
+            val parts = listOfNotNull(
+                city.ifBlank { null },
+                region.ifBlank { null }.takeIf { it != city }
+            )
+            if (parts.isNotEmpty()) parts.joinToString(", ") else "%.3f, %.3f".format(lat, lng)
+        } catch (e: Exception) {
+            "%.3f, %.3f".format(lat, lng)
+        }
+    }
+
+    private fun showLocationDialog() {
+        val input = EditText(this)
+        input.hint = "City or zip code"
+        input.inputType = InputType.TYPE_CLASS_TEXT
+        AlertDialog.Builder(this)
+            .setTitle("Enter Location")
+            .setView(input)
+            .setPositiveButton("Search") { _, _ ->
+                val query = input.text.toString().trim()
+                if (query.isNotEmpty()) searchCity(query)
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun searchCity(query: String) {
+        Toast.makeText(this, "Searching...", Toast.LENGTH_SHORT).show()
+        Thread {
+            var foundLat: Double? = null
+            var foundLng: Double? = null
+            var foundName: String? = null
+
+            try {
+                val geocoder = Geocoder(this, Locale.getDefault())
+                @Suppress("DEPRECATION")
+                val result = geocoder.getFromLocationName(query, 1)?.firstOrNull()
+                if (result != null) {
+                    foundLat = result.latitude
+                    foundLng = result.longitude
+                    foundName = listOfNotNull(result.locality, result.adminArea)
+                        .filter { it.isNotBlank() }
+                        .joinToString(", ")
+                }
+            } catch (e: Exception) { }
+
+            if (foundLat == null || foundLng == null) {
+                try {
+                    val urlStr = "https://nominatim.openstreetmap.org/search?q=" +
+                        java.net.URLEncoder.encode(query, "UTF-8") + "&format=json&limit=1"
+                    val conn = URL(urlStr).openConnection() as HttpURLConnection
+                    conn.connectTimeout = 8000
+                    conn.readTimeout = 8000
+                    conn.requestMethod = "GET"
+                    conn.setRequestProperty("User-Agent", "ZmanimGoApp/1.0 (Android)")
+                    val reader = BufferedReader(InputStreamReader(conn.inputStream))
+                    val sb = StringBuilder()
+                    var line: String?
+                    while (reader.readLine().also { line = it } != null) sb.append(line)
+                    reader.close()
+                    conn.disconnect()
+                    val arr = org.json.JSONArray(sb.toString())
+                    if (arr.length() > 0) {
+                        val obj = arr.getJSONObject(0)
+                        foundLat = obj.getString("lat").toDouble()
+                        foundLng = obj.getString("lon").toDouble()
+                        val display = obj.optString("display_name", query)
+                        foundName = display.split(",").take(2).joinToString(",").trim()
+                    }
+                } catch (e: Exception) { }
+            }
+
+            runOnUiThread {
+                if (foundLat != null && foundLng != null) {
+                    onLocationResolved(foundLat, foundLng, if (!foundName.isNullOrBlank()) foundName else query)
+                } else {
+                    Toast.makeText(this, "Location not found", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }.start()
+    }
+
+    private fun navCircle(iconRes: Int): FrameLayout {
+        val fl = FrameLayout(this)
+        fl.layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
+        fl.background = oval(color(R.color.zg_secondary))
+        fl.isClickable = true
+        fl.isFocusable = true
+        fl.foreground = ContextCompat.getDrawable(this, R.drawable.focus_outline_circle)
+        val icon = ImageView(this).apply {
+            setImageResource(iconRes)
+            setColorFilter(color(R.color.zg_primary))
+            layoutParams = FrameLayout.LayoutParams(dp(14), dp(14), Gravity.CENTER)
+        }
+        fl.addView(icon)
+        return fl
+    }
+
+    private fun showHebrewDatePicker() {
+        val jFormatter = com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter().apply { isHebrewFormat = true }
+        val viewJewish = com.kosherjava.zmanim.hebrewcalendar.JewishDate()
+        val selCal = Calendar.getInstance()
+        selCal.time = selectedDate
+        viewJewish.setDate(selCal)
+
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        root.background = roundRect(color(R.color.zg_card), 16)
+        root.setPadding(dp(14), dp(14), dp(14), dp(14))
+        val titleText = TextView(this).apply {
+            text = "Select Date"
+            textSize = 14f
+            setTextColor(color(R.color.zg_foreground))
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(2))
+        }
+        root.addView(titleText)
+        val currentLabel = TextView(this).apply {
+            text = HebrewDateHelper.getInfo(selectedDate).hebrewText
+            textSize = 12f
+            setTextColor(color(R.color.zg_muted_foreground))
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(8))
+        }
+        root.addView(currentLabel)
+        val monthRow = LinearLayout(this)
+        monthRow.orientation = LinearLayout.HORIZONTAL
+        monthRow.gravity = Gravity.CENTER_VERTICAL
+        monthRow.setPadding(0, 0, 0, dp(6))
+        val prevMonthBtn = navCircle(R.drawable.ic_chevron_left)
+        val monthLabel = TextView(this).apply {
+            textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(color(R.color.zg_foreground))
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val nextMonthBtn = navCircle(R.drawable.ic_chevron_right)
+        monthRow.addView(prevMonthBtn)
+        monthRow.addView(monthLabel)
+        monthRow.addView(nextMonthBtn)
+        root.addView(monthRow)
+        val gridContainer = LinearLayout(this)
+        gridContainer.orientation = LinearLayout.VERTICAL
+        root.addView(gridContainer)
+
+        val dialog = AlertDialog.Builder(this).setView(root).create()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        fun selectDate(d: Date) {
+            selectedDate = d
+            loadZmanim()
+            dialog.dismiss()
+        }
+        lateinit var refreshGrid: () -> Unit
+        refreshGrid = {
+            val monthCopy = com.kosherjava.zmanim.hebrewcalendar.JewishDate()
+            monthCopy.setJewishDate(viewJewish.jewishYear, viewJewish.jewishMonth, 1)
+            monthLabel.text = jFormatter.formatMonth(monthCopy) + " " + jFormatter.formatHebrewNumber(monthCopy.jewishYear)
+            gridContainer.removeAllViews()
+            val headerRow = LinearLayout(this)
+            headerRow.orientation = LinearLayout.HORIZONTAL
+            headerRow.layoutDirection = View.LAYOUT_DIRECTION_RTL
+            for (h in listOf("\u05E8\u05D0\u05E9\u05D5\u05DF", "\u05E9\u05E0\u05D9", "\u05E9\u05DC\u05D9\u05E9\u05D9", "\u05E8\u05D1\u05D9\u05E2\u05D9", "\u05D7\u05DE\u05D9\u05E9\u05D9", "\u05E9\u05D9\u05E9\u05D9", "\u05E9\u05D1\u05EA")) {
+                headerRow.addView(TextView(this).apply {
+                    text = h
+                    gravity = Gravity.CENTER
+                    textSize = 8f
+                    setTextColor(color(R.color.zg_muted_foreground))
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                })
+            }
+            gridContainer.addView(headerRow)
+            val firstOfMonth = com.kosherjava.zmanim.hebrewcalendar.JewishDate()
+            firstOfMonth.setJewishDate(monthCopy.jewishYear, monthCopy.jewishMonth, 1)
+            val firstDayCal = firstOfMonth.gregorianCalendar
+            val firstDayOfWeek = firstDayCal.get(Calendar.DAY_OF_WEEK) - 1
+            val daysInMonth = firstOfMonth.daysInJewishMonth
+            val weeksNeeded = ceil((firstDayOfWeek + daysInMonth) / 7.0).toInt()
+            val cursor = com.kosherjava.zmanim.hebrewcalendar.JewishDate()
+            cursor.setJewishDate(monthCopy.jewishYear, monthCopy.jewishMonth, 1)
+            cursor.back()
+            for (i in 0 until firstDayOfWeek - 1) cursor.back()
+            val today = Date()
+            var monthStarted = false
+            for (week in 0 until weeksNeeded) {
+                val weekRow = LinearLayout(this)
+                weekRow.orientation = LinearLayout.HORIZONTAL
+                weekRow.layoutDirection = View.LAYOUT_DIRECTION_RTL
+                for (dow in 0 until 7) {
+                    val dayDate = cursor.gregorianCalendar.time
+                    val inMonth = cursor.jewishMonth == monthCopy.jewishMonth && cursor.jewishYear == monthCopy.jewishYear
+                    if (inMonth) monthStarted = true
+                    val isTrailing = !inMonth && monthStarted
+                    val isSelected = isSameDay(dayDate, selectedDate)
+                    val isToday = isSameDay(dayDate, today)
+                    val dayNum = cursor.jewishDayOfMonth
+                    val cell = TextView(this).apply {
+                        text = if (isTrailing) "" else jFormatter.formatHebrewNumber(dayNum)
+                        textSize = 11f
+                        gravity = Gravity.CENTER
+                        layoutParams = LinearLayout.LayoutParams(0, dp(30), 1f)
+                        isClickable = inMonth
+                        isFocusable = inMonth
+                        foreground = if (inMonth) ContextCompat.getDrawable(this@MainActivity, R.drawable.focus_outline_circle) else null
+                        when {
+                            isSelected -> {
+                                background = oval(color(R.color.zg_primary))
+                                setTextColor(color(R.color.zg_white))
+                            }
+                            isToday -> {
+                                background = oval(null, color(R.color.zg_primary), 1)
+                                setTextColor(color(R.color.zg_primary))
+                            }
+                            !inMonth -> {
+                                background = null
+                                setTextColor(color(R.color.zg_muted_foreground))
+                            }
+                            else -> {
+                                background = null
+                                setTextColor(color(R.color.zg_foreground))
+                            }
+                        }
+                        setOnClickListener { selectDate(dayDate) }
+                    }
+                    weekRow.addView(cell)
+                    cursor.forward(Calendar.DATE, 1)
+                }
+                gridContainer.addView(weekRow)
+            }
+        }
+        prevMonthBtn.setOnClickListener {
+            val daysThisMonth = viewJewish.daysInJewishMonth
+            viewJewish.setJewishDate(viewJewish.jewishYear, viewJewish.jewishMonth, 1)
+            for (i in 0 until daysThisMonth) viewJewish.forward(Calendar.DATE, 1)
+            refreshGrid()
+        }
+        nextMonthBtn.setOnClickListener {
+            viewJewish.setJewishDate(viewJewish.jewishYear, viewJewish.jewishMonth, 1)
+            viewJewish.back()
+            refreshGrid()
+        }
+        refreshGrid()
+        dialog.show()
+    }
+
+    private fun showCustomDatePicker() {
+        val viewMonth = Calendar.getInstance()
+        viewMonth.time = selectedDate
+        viewMonth.set(Calendar.DAY_OF_MONTH, 1)
+
+        val root = LinearLayout(this)
+        root.orientation = LinearLayout.VERTICAL
+        root.background = roundRect(color(R.color.zg_card), 16)
+        root.setPadding(dp(14), dp(14), dp(14), dp(14))
+
+        val titleText = TextView(this).apply {
+            text = "Select Date"
+            textSize = 14f
+            setTextColor(color(R.color.zg_foreground))
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(2))
+        }
+        root.addView(titleText)
+
+        val currentLabel = TextView(this).apply {
+            text = SimpleDateFormat("EEE, MMM d, yyyy", Locale.US).format(selectedDate)
+            textSize = 12f
+            setTextColor(color(R.color.zg_muted_foreground))
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(8))
+        }
+        root.addView(currentLabel)
+
+        val monthRow = LinearLayout(this)
+        monthRow.orientation = LinearLayout.HORIZONTAL
+        monthRow.gravity = Gravity.CENTER_VERTICAL
+        monthRow.setPadding(0, 0, 0, dp(6))
+        val prevMonthBtn = navCircle(R.drawable.ic_chevron_left)
+        val monthLabel = TextView(this).apply {
+            textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(color(R.color.zg_foreground))
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val nextMonthBtn = navCircle(R.drawable.ic_chevron_right)
+        monthRow.addView(prevMonthBtn)
+        monthRow.addView(monthLabel)
+        monthRow.addView(nextMonthBtn)
+        root.addView(monthRow)
+
+        val gridContainer = LinearLayout(this)
+        gridContainer.orientation = LinearLayout.VERTICAL
+        root.addView(gridContainer)
+
+
+        val dialog = AlertDialog.Builder(this).setView(root).create()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        fun selectDate(d: Date) {
+            selectedDate = d
+            loadZmanim()
+            dialog.dismiss()
+        }
+
+        lateinit var refreshGrid: () -> Unit
+        refreshGrid = {
+            monthLabel.text = SimpleDateFormat("MMMM yyyy", Locale.US).format(viewMonth.time)
+            gridContainer.removeAllViews()
+
+            val headerRow = LinearLayout(this)
+            headerRow.orientation = LinearLayout.HORIZONTAL
+                        for (h in listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")) {
+                headerRow.addView(TextView(this).apply {
+                    text = h
+                    gravity = Gravity.CENTER
+                    textSize = 10f
+                    setTextColor(color(R.color.zg_muted_foreground))
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                })
+            }
+            gridContainer.addView(headerRow)
+
+            val gridCal = Calendar.getInstance()
+            gridCal.time = viewMonth.time
+            gridCal.set(Calendar.DAY_OF_MONTH, 1)
+            val firstDayOfWeek = gridCal.get(Calendar.DAY_OF_WEEK) - 1
+            val daysInMonth = viewMonth.getActualMaximum(Calendar.DAY_OF_MONTH)
+            val weeksNeeded = ceil((firstDayOfWeek + daysInMonth) / 7.0).toInt()
+            gridCal.add(Calendar.DAY_OF_MONTH, -firstDayOfWeek)
+
+            val today = Date()
+            for (week in 0 until weeksNeeded) {
+                val weekRow = LinearLayout(this)
+                weekRow.orientation = LinearLayout.HORIZONTAL
+                for (dow in 0 until 7) {
+                    val dayDate = gridCal.time
+                    val inMonth = gridCal.get(Calendar.MONTH) == viewMonth.get(Calendar.MONTH)
+                    val isSelected = isSameDay(dayDate, selectedDate)
+                    val isToday = isSameDay(dayDate, today)
+                    val dayNum = gridCal.get(Calendar.DAY_OF_MONTH)
+                    val cell = TextView(this).apply {
+                        text = if (!inMonth && gridCal.get(Calendar.MONTH) != (viewMonth.get(Calendar.MONTH) - 1 + 12) % 12) "" else dayNum.toString()
+                        textSize = 11f
+                        gravity = Gravity.CENTER
+                        layoutParams = LinearLayout.LayoutParams(0, dp(30), 1f)
+                        isClickable = inMonth
+                        isFocusable = inMonth
+                        foreground = if (inMonth) ContextCompat.getDrawable(this@MainActivity, R.drawable.focus_outline_circle) else null
+                        when {
+                            isSelected -> {
+                                background = oval(color(R.color.zg_primary))
+                                setTextColor(color(R.color.zg_white))
+                            }
+                            isToday -> {
+                                background = oval(null, color(R.color.zg_primary), 1)
+                                setTextColor(color(R.color.zg_primary))
+                            }
+                            !inMonth -> {
+                                background = null
+                                setTextColor(color(R.color.zg_muted_foreground))
+                            }
+                            else -> {
+                                background = null
+                                setTextColor(color(R.color.zg_foreground))
+                            }
+                        }
+                        setOnClickListener { selectDate(dayDate) }
+                    }
+                    weekRow.addView(cell)
+                    gridCal.add(Calendar.DAY_OF_MONTH, 1)
+                }
+                gridContainer.addView(weekRow)
+            }
+        }
+
+        prevMonthBtn.setOnClickListener {
+            viewMonth.add(Calendar.MONTH, -1)
+            refreshGrid()
+        }
+        nextMonthBtn.setOnClickListener {
+            viewMonth.add(Calendar.MONTH, 1)
+            refreshGrid()
+        }
+
+        refreshGrid()
+        dialog.show()
+    }
+
+    private fun loadZmanim() {
+        val lat = currentLat ?: return
+        val lng = currentLng ?: return
+
+        getSharedPreferences("CapacitorStorage", 0).edit()
+            .putString("zgo_last_lat", lat.toString())
+            .putString("zgo_last_lng", lng.toString())
+            .apply()
+
+        val dateFmt = SimpleDateFormat("EEE, MMM d, yyyy", Locale.US)
+        dateText.text = dateFmt.format(selectedDate)
+
+        val hebrewInfo = HebrewDateHelper.getInfo(selectedDate)
+        hebrewDateText.text = hebrewInfo.hebrewText
+
+        val times = ZmanimCalculator.calculate(lat, lng, selectedDate)
+        val settings = SettingsManager.load(this)
+
+        val timeFmt = SimpleDateFormat("h:mm a", Locale.US)
+        val now = Date()
+        val isToday = isSameDay(selectedDate, now)
+
+        var soonestKey: String? = null
+        var soonestDiff = Long.MAX_VALUE
+        if (isToday) {
+            for (key in settings.mainScreenZmanim) {
+                val t = times[key] ?: continue
+                val diff = t.time - now.time
+                if (diff > 0 && diff < soonestDiff) {
+                    soonestDiff = diff
+                    soonestKey = key
+                }
+            }
+        }
+
+        val cal = Calendar.getInstance()
+        cal.time = selectedDate
+        if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY && times["candleLighting"] != null) {
+            val candleTimeStr = timeFmt.format(times["candleLighting"]!!)
+            shabbatBanner.visibility = View.VISIBLE
+            parshahText.text = "Erev Shabbos  \u2022  Candle Lighting: $candleTimeStr"
+            parshahText.isSelected = true
+            val fetchLat = lat
+            val fetchLng = lng
+            val fetchDate = selectedDate
+            Thread {
+                val parsha = fetchParshaName(fetchLat, fetchLng, fetchDate)
+                if (parsha != null) {
+                    runOnUiThread {
+                        parshahText.text = "Parshas $parsha  \u2022  Candle Lighting: $candleTimeStr"
+                        parshahText.isSelected = true
+                    }
+                }
+            }.start()
+        } else {
+            shabbatBanner.visibility = View.GONE
+        }
+
+        val omerDay = hebrewInfo.omerDay
+        if (omerDay != null) {
+            omerBanner.visibility = View.VISIBLE
+            omerText.text = "${hebrewInfo.hebrewText}  \u2022  Today is $omerDay days to the Omer"
+        } else {
+            omerBanner.visibility = View.GONE
+        }
+
+        val rows = ZmanimConfig.ALL_ZMANIM
+            .filter { settings.mainScreenZmanim.contains(it.key) && times[it.key] != null }
+            .map { config ->
+                val t = times[config.key]!!
+                ZmanRowItem(
+                    label = config.label,
+                    time = timeFmt.format(t),
+                    rawTime = t,
+                    isNext = config.key == soonestKey
+                )
+            }
+
+        adapter.updateItems(rows)
+    }
+
+    private fun isSameDay(a: Date, b: Date): Boolean {
+        val ca = Calendar.getInstance(); ca.time = a
+        val cb = Calendar.getInstance(); cb.time = b
+        return ca.get(Calendar.YEAR) == cb.get(Calendar.YEAR) && ca.get(Calendar.DAY_OF_YEAR) == cb.get(Calendar.DAY_OF_YEAR)
+    }
+}

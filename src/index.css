@@ -1,0 +1,191 @@
+﻿@import url('https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+
+@layer base {
+  :root {
+    --background: 40 30% 97%;
+    --foreground: 220 20% 12%;
+    --card: 40 25% 99%;
+    --card-foreground: 220 20% 12%;
+    --popover: 40 25% 99%;
+    --popover-foreground: 220 20% 12%;
+    --primary: 220 55% 28%;
+    --primary-foreground: 40 30% 97%;
+    --secondary: 35 40% 92%;
+    --secondary-foreground: 220 20% 18%;
+    --muted: 35 20% 94%;
+    --muted-foreground: 220 10% 46%;
+    --accent: 28 70% 50%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 35 20% 88%;
+    --input: 35 20% 88%;
+    --ring: 220 55% 28%;
+    --radius: 1rem;
+    --shadow-soft: 0 1px 2px rgba(26, 46, 90, 0.06), 0 4px 12px rgba(26, 46, 90, 0.08);
+    --shadow-lifted: 0 6px 20px rgba(26, 46, 90, 0.14);
+    --font-heading: 'Frank Ruhl Libre', serif;
+    --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Frank Ruhl Libre', serif;
+  }
+
+  .dark {
+    --background: 220 20% 8%;
+    --foreground: 40 20% 92%;
+    --card: 220 18% 12%;
+    --card-foreground: 40 20% 92%;
+    --primary: 35 50% 65%;
+    --primary-foreground: 220 20% 8%;
+    --secondary: 220 15% 18%;
+    --secondary-foreground: 40 20% 88%;
+    --muted: 220 15% 16%;
+    --muted-foreground: 40 10% 55%;
+    --accent: 28 70% 55%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 220 15% 20%;
+    --input: 220 15% 20%;
+    --ring: 35 50% 65%;
+    --shadow-soft: 0 1px 2px rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.3);
+    --shadow-lifted: 0 6px 20px rgba(0,0,0,0.45);
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: var(--font-body);
+  }
+
+  button, label, [tabindex] {
+    outline: none;
+    transition: background-color 0.08s ease-out, box-shadow 0.08s ease-out;
+  }
+
+  button:focus,
+  label:focus,
+  [tabindex]:focus {
+    background-color: hsl(220 70% 28% / 0.85);
+    color: white;
+    box-shadow: 0 0 0 3px hsl(220 70% 18%) inset;
+    outline: none;
+  }
+
+  button:focus svg,
+  label:focus svg,
+  [tabindex]:focus svg {
+    color: white;
+  }
+
+  button:hover,
+  label:hover,
+  [tabindex]:hover {
+    background-color: hsl(var(--primary) / 0.06);
+  }
+
+  button:active,
+  label:active,
+  [tabindex]:active {
+    background-color: hsl(220 70% 22%);
+    box-shadow: 0 0 0 2px hsl(220 70% 14%) inset;
+  }
+
+  .header-btn:focus {
+    background-color: hsl(45 90% 55%) !important;
+    color: hsl(220 60% 15%) !important;
+    box-shadow: 0 0 0 3px hsl(45 90% 35%) inset !important;
+  }
+
+  .header-btn:focus svg {
+    color: hsl(220 60% 15%) !important;
+  }
+
+  .header-btn:active {
+    background-color: hsl(45 90% 45%) !important;
+  }
+
+  .zman-row:focus {
+    background-color: hsl(220 70% 28% / 0.85) !important;
+    box-shadow: 0 0 0 3px hsl(220 70% 18%) inset;
+    outline: none;
+  }
+
+  .zman-row:focus span {
+    color: white !important;
+  }
+
+  .zman-row:active {
+    background-color: hsl(220 70% 22%) !important;
+  }
+
+  .settings-row:focus {
+    background-color: hsl(220 70% 28% / 0.85) !important;
+    box-shadow: 0 0 0 3px hsl(220 70% 18%) inset;
+    outline: none;
+  }
+
+  .settings-row:focus span,
+  .settings-row:focus p {
+    color: white !important;
+  }
+
+  .settings-row:active {
+    background-color: hsl(220 70% 22%) !important;
+  }
+
+  .download-btn-white {
+    background: hsl(var(--card)) !important;
+    color: hsl(var(--primary)) !important;
+    border: 1px solid hsl(var(--border));
+  }
+
+  .download-btn-white:focus {
+    background-color: hsl(220 70% 28% / 0.85) !important;
+    color: white !important;
+  }
+
+  .card-soft {
+    background: hsl(var(--card));
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+  }
+
+  html, body {
+    scroll-behavior: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+.zmanim-scroll-container {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.zmanim-scroll-container {
+  transform: translateZ(0);
+  contain: content;
+}
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.zmanim-scroll-container {
+  contain: content;
+  transform: translateZ(0);
+}
+.zmanim-scroll-container * {
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+
+
