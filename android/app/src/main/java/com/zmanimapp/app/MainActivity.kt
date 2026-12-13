@@ -20,7 +20,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.widget.EditText
-import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -43,7 +42,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.ceil
 
 class MainActivity : AppCompatActivity() {
 
@@ -97,14 +95,6 @@ class MainActivity : AppCompatActivity() {
         d.shape = GradientDrawable.RECTANGLE
         d.cornerRadius = dp(radiusDp).toFloat()
         d.setColor(fillColor)
-        if (strokeColor != null) d.setStroke(dp(strokeWidthDp), strokeColor)
-        return d
-    }
-
-    private fun oval(fillColor: Int?, strokeColor: Int? = null, strokeWidthDp: Int = 0): GradientDrawable {
-        val d = GradientDrawable()
-        d.shape = GradientDrawable.OVAL
-        d.setColor(fillColor ?: Color.TRANSPARENT)
         if (strokeColor != null) d.setStroke(dp(strokeWidthDp), strokeColor)
         return d
     }
@@ -481,315 +471,174 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun navCircle(iconRes: Int): FrameLayout {
-        val fl = FrameLayout(this)
-        fl.layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
-        fl.background = oval(color(R.color.zg_secondary))
-        fl.isClickable = true
-        fl.isFocusable = true
-        fl.foreground = ContextCompat.getDrawable(this, R.drawable.focus_outline_circle)
-        val icon = ImageView(this).apply {
-            setImageResource(iconRes)
-            setColorFilter(color(R.color.zg_primary))
-            layoutParams = FrameLayout.LayoutParams(dp(14), dp(14), Gravity.CENTER)
-        }
-        fl.addView(icon)
-        return fl
-    }
+    /** One month as the calendar shows it. A null day is an empty square. */
+    private class CalendarMonth(val title: String, val days: List<Pair<String, Date>?>)
 
     private fun buildHebrewDatePicker(): DatePopup {
-        val jFormatter = com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter().apply { isHebrewFormat = true }
-        val viewJewish = com.kosherjava.zmanim.hebrewcalendar.JewishDate()
-        val selCal = Calendar.getInstance()
-        selCal.time = selectedDate
-        viewJewish.setDate(selCal)
+        val formatter = com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter().apply { isHebrewFormat = true }
+        val view = com.kosherjava.zmanim.hebrewcalendar.JewishDate()
+        view.setDate(Calendar.getInstance().apply { time = selectedDate })
+        view.setJewishDate(view.jewishYear, view.jewishMonth, 1)
 
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
-        root.background = roundRect(color(R.color.zg_card), 16)
-        root.setPadding(dp(10), dp(8), dp(10), dp(8))
-        val titleText = TextView(this).apply {
-            text = "Select Date"
-            textSize = 14f
-            setTextColor(color(R.color.zg_foreground))
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(2))
-        }
-        root.addView(titleText)
-        val currentLabel = TextView(this).apply {
-            text = HebrewDateHelper.getInfo(selectedDate).hebrewText
-            textSize = 12f
-            setTextColor(color(R.color.zg_muted_foreground))
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(8))
-        }
-        root.addView(currentLabel)
-        val monthRow = LinearLayout(this)
-        monthRow.orientation = LinearLayout.HORIZONTAL
-        monthRow.gravity = Gravity.CENTER_VERTICAL
-        monthRow.setPadding(0, 0, 0, dp(6))
-        val prevMonthBtn = navCircle(R.drawable.ic_chevron_left)
-        val monthLabel = TextView(this).apply {
-            textSize = 13f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(color(R.color.zg_foreground))
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val nextMonthBtn = navCircle(R.drawable.ic_chevron_right)
-        monthRow.addView(prevMonthBtn)
-        monthRow.addView(monthLabel)
-        monthRow.addView(nextMonthBtn)
-        root.addView(monthRow)
-        val gridContainer = LinearLayout(this)
-        gridContainer.orientation = LinearLayout.VERTICAL
-        root.addView(gridContainer)
-
-        val dialog = DatePopup(this, root)
-        fun selectDate(d: Date) {
-            selectedDate = d
-            followingToday = isSameDay(d, Date())
-            loadZmanim()
-            dialog.dismiss()
-        }
-        lateinit var refreshGrid: () -> Unit
-        refreshGrid = {
-            val monthCopy = com.kosherjava.zmanim.hebrewcalendar.JewishDate()
-            monthCopy.setJewishDate(viewJewish.jewishYear, viewJewish.jewishMonth, 1)
-            monthLabel.text = jFormatter.formatMonth(monthCopy) + " " + jFormatter.formatHebrewNumber(monthCopy.jewishYear)
-            gridContainer.removeAllViews()
-            val headerRow = LinearLayout(this)
-            headerRow.orientation = LinearLayout.HORIZONTAL
-            headerRow.layoutDirection = View.LAYOUT_DIRECTION_RTL
-            for (h in listOf("\u05E8\u05D0\u05E9\u05D5\u05DF", "\u05E9\u05E0\u05D9", "\u05E9\u05DC\u05D9\u05E9\u05D9", "\u05E8\u05D1\u05D9\u05E2\u05D9", "\u05D7\u05DE\u05D9\u05E9\u05D9", "\u05E9\u05D9\u05E9\u05D9", "\u05E9\u05D1\u05EA")) {
-                headerRow.addView(TextView(this).apply {
-                    text = h
-                    gravity = Gravity.CENTER
-                    textSize = 8f
-                    setTextColor(color(R.color.zg_muted_foreground))
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                })
+        val month = {
+            val day = com.kosherjava.zmanim.hebrewcalendar.JewishDate()
+            day.setJewishDate(view.jewishYear, view.jewishMonth, 1)
+            val days = MutableList<Pair<String, Date>?>(day.gregorianCalendar.get(Calendar.DAY_OF_WEEK) - 1) { null }
+            for (number in 1..day.daysInJewishMonth) {
+                days.add(formatter.formatHebrewNumber(number) to day.gregorianCalendar.time)
+                day.forward(Calendar.DATE, 1)
             }
-            gridContainer.addView(headerRow)
-            val firstOfMonth = com.kosherjava.zmanim.hebrewcalendar.JewishDate()
-            firstOfMonth.setJewishDate(monthCopy.jewishYear, monthCopy.jewishMonth, 1)
-            val firstDayCal = firstOfMonth.gregorianCalendar
-            val firstDayOfWeek = firstDayCal.get(Calendar.DAY_OF_WEEK) - 1
-            val daysInMonth = firstOfMonth.daysInJewishMonth
-            val weeksNeeded = ceil((firstDayOfWeek + daysInMonth) / 7.0).toInt()
-            val cursor = com.kosherjava.zmanim.hebrewcalendar.JewishDate()
-            cursor.setJewishDate(monthCopy.jewishYear, monthCopy.jewishMonth, 1)
-            repeat(firstDayOfWeek) { cursor.back() }
-            val today = Date()
-            var monthStarted = false
-            for (week in 0 until weeksNeeded) {
-                val weekRow = LinearLayout(this)
-                weekRow.orientation = LinearLayout.HORIZONTAL
-                weekRow.layoutDirection = View.LAYOUT_DIRECTION_RTL
-                for (dow in 0 until 7) {
-                    val dayDate = cursor.gregorianCalendar.time
-                    val inMonth = cursor.jewishMonth == monthCopy.jewishMonth && cursor.jewishYear == monthCopy.jewishYear
-                    if (inMonth) monthStarted = true
-                    val isTrailing = !inMonth && monthStarted
-                    val isSelected = isSameDay(dayDate, selectedDate)
-                    val isToday = isSameDay(dayDate, today)
-                    val dayNum = cursor.jewishDayOfMonth
-                    val cell = TextView(this).apply {
-                        text = if (isTrailing) "" else jFormatter.formatHebrewNumber(dayNum)
-                        textSize = 11f
-                        gravity = Gravity.CENTER
-                        layoutParams = LinearLayout.LayoutParams(0, dp(28), 1f)
-                        isClickable = inMonth
-                        isFocusable = inMonth
-                        foreground = if (inMonth) ContextCompat.getDrawable(this@MainActivity, R.drawable.focus_outline_circle) else null
-                        when {
-                            isSelected -> {
-                                background = oval(color(R.color.zg_primary))
-                                setTextColor(color(R.color.zg_white))
-                            }
-                            isToday -> {
-                                background = oval(null, color(R.color.zg_primary), 1)
-                                setTextColor(color(R.color.zg_primary))
-                            }
-                            !inMonth -> {
-                                background = null
-                                setTextColor(color(R.color.zg_muted_foreground))
-                            }
-                            else -> {
-                                background = null
-                                setTextColor(color(R.color.zg_foreground))
-                            }
-                        }
-                        if (isSelected) tag = "selected"
-                        setOnClickListener { selectDate(dayDate) }
-                    }
-                    weekRow.addView(cell)
-                    cursor.forward(Calendar.DATE, 1)
-                }
-                gridContainer.addView(weekRow)
+            CalendarMonth(formatter.formatMonth(view) + " " + formatter.formatHebrewNumber(view.jewishYear), days)
+        }
+        val move = { step: Int ->
+            if (step > 0) {
+                val length = view.daysInJewishMonth
+                for (i in 0 until length) view.forward(Calendar.DATE, 1)
+            } else {
+                view.back()
             }
+            view.setJewishDate(view.jewishYear, view.jewishMonth, 1)
         }
-        prevMonthBtn.setOnClickListener {
-            val daysThisMonth = viewJewish.daysInJewishMonth
-            viewJewish.setJewishDate(viewJewish.jewishYear, viewJewish.jewishMonth, 1)
-            for (i in 0 until daysThisMonth) viewJewish.forward(Calendar.DATE, 1)
-            refreshGrid()
-        }
-        nextMonthBtn.setOnClickListener {
-            viewJewish.setJewishDate(viewJewish.jewishYear, viewJewish.jewishMonth, 1)
-            viewJewish.back()
-            refreshGrid()
-        }
-        refreshGrid()
-        return dialog
+        val weekdays = listOf("\u05D0\u05F3", "\u05D1\u05F3", "\u05D2\u05F3", "\u05D3\u05F3", "\u05D4\u05F3", "\u05D5\u05F3", "\u05E9\u05F3")
+        return buildCalendar(true, weekdays, HebrewDateHelper.getInfo(selectedDate).hebrewText, month, move)
     }
 
     private fun buildCustomDatePicker(): DatePopup {
-        val viewMonth = Calendar.getInstance()
-        viewMonth.time = selectedDate
-        viewMonth.set(Calendar.DAY_OF_MONTH, 1)
+        val view = Calendar.getInstance()
+        view.time = selectedDate
+        view.set(Calendar.DAY_OF_MONTH, 1)
 
+        val month = {
+            val day = view.clone() as Calendar
+            val days = MutableList<Pair<String, Date>?>(day.get(Calendar.DAY_OF_WEEK) - 1) { null }
+            for (number in 1..view.getActualMaximum(Calendar.DAY_OF_MONTH)) {
+                days.add(number.toString() to day.time)
+                day.add(Calendar.DAY_OF_MONTH, 1)
+            }
+            CalendarMonth(SimpleDateFormat("MMMM yyyy", Locale.US).format(view.time), days)
+        }
+        val move = { step: Int -> view.add(Calendar.MONTH, step) }
+        val selected = SimpleDateFormat("EEE, MMM d, yyyy", Locale.US).format(selectedDate)
+        return buildCalendar(false, listOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"), selected, month, move)
+    }
+
+    private fun calendarText(value: String, size: Float, textColor: Int): TextView =
+        TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(textColor)
+            gravity = Gravity.CENTER
+        }
+
+    private fun buildCalendar(
+        rtl: Boolean,
+        weekdays: List<String>,
+        selectedText: String,
+        month: () -> CalendarMonth,
+        move: (Int) -> Unit
+    ): DatePopup {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.background = roundRect(color(R.color.zg_card), 16)
-        root.setPadding(dp(10), dp(8), dp(10), dp(8))
+        root.background = roundRect(color(R.color.zg_card), 8)
+        root.clipToOutline = true
 
-        val titleText = TextView(this).apply {
-            text = "Select Date"
-            textSize = 14f
-            setTextColor(color(R.color.zg_foreground))
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(2))
+        val bar = LinearLayout(this)
+        bar.orientation = LinearLayout.HORIZONTAL
+        bar.gravity = Gravity.CENTER_VERTICAL
+        bar.setBackgroundColor(color(R.color.zg_primary))
+        bar.setPadding(dp(4), dp(4), dp(4), dp(4))
+
+        fun arrow(icon: Int, description: String) = ImageButton(this).apply {
+            setImageResource(icon)
+            setColorFilter(color(R.color.zg_white))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            background = null
+            foreground = ContextCompat.getDrawable(this@MainActivity, R.drawable.focus_outline)
+            contentDescription = description
+            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
         }
-        root.addView(titleText)
 
-        val currentLabel = TextView(this).apply {
-            text = SimpleDateFormat("EEE, MMM d, yyyy", Locale.US).format(selectedDate)
-            textSize = 12f
-            setTextColor(color(R.color.zg_muted_foreground))
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(8))
-        }
-        root.addView(currentLabel)
+        // Hebrew months run right to left, so there the left arrow goes forward.
+        val left = arrow(R.drawable.ic_chevron_left, if (rtl) "Next month" else "Previous month")
+        val right = arrow(R.drawable.ic_chevron_right, if (rtl) "Previous month" else "Next month")
+        val titles = LinearLayout(this)
+        titles.orientation = LinearLayout.VERTICAL
+        titles.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        val monthTitle = calendarText("", 14f, color(R.color.zg_white))
+        monthTitle.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        titles.addView(monthTitle)
+        titles.addView(calendarText(selectedText, 10f, 0xFFB9C3DA.toInt()))
+        bar.addView(left)
+        bar.addView(titles)
+        bar.addView(right)
+        root.addView(bar)
 
-        val monthRow = LinearLayout(this)
-        monthRow.orientation = LinearLayout.HORIZONTAL
-        monthRow.gravity = Gravity.CENTER_VERTICAL
-        monthRow.setPadding(0, 0, 0, dp(6))
-        val prevMonthBtn = navCircle(R.drawable.ic_chevron_left)
-        val monthLabel = TextView(this).apply {
-            textSize = 13f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(color(R.color.zg_foreground))
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val nextMonthBtn = navCircle(R.drawable.ic_chevron_right)
-        monthRow.addView(prevMonthBtn)
-        monthRow.addView(monthLabel)
-        monthRow.addView(nextMonthBtn)
-        root.addView(monthRow)
-
-        val gridContainer = LinearLayout(this)
-        gridContainer.orientation = LinearLayout.VERTICAL
-        root.addView(gridContainer)
-
+        val grid = LinearLayout(this)
+        grid.orientation = LinearLayout.VERTICAL
+        grid.setPadding(dp(4), dp(2), dp(4), dp(4))
+        root.addView(grid)
 
         val dialog = DatePopup(this, root)
 
-        fun selectDate(d: Date) {
-            selectedDate = d
-            followingToday = isSameDay(d, Date())
-            loadZmanim()
-            dialog.dismiss()
+        fun weekRow() = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
 
-        lateinit var refreshGrid: () -> Unit
-        refreshGrid = {
-            monthLabel.text = SimpleDateFormat("MMMM yyyy", Locale.US).format(viewMonth.time)
-            gridContainer.removeAllViews()
+        fun cell(height: Int) = LinearLayout.LayoutParams(0, dp(height), 1f).apply { setMargins(dp(1), dp(1), dp(1), dp(1)) }
 
-            val headerRow = LinearLayout(this)
-            headerRow.orientation = LinearLayout.HORIZONTAL
-                        for (h in listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")) {
-                headerRow.addView(TextView(this).apply {
-                    text = h
-                    gravity = Gravity.CENTER
-                    textSize = 10f
-                    setTextColor(color(R.color.zg_muted_foreground))
+        fun render() {
+            val shown = month()
+            monthTitle.text = shown.title
+            grid.removeAllViews()
+
+            val header = weekRow()
+            for (name in weekdays) {
+                header.addView(calendarText(name, 10f, color(R.color.zg_muted_foreground)).apply {
                     setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                })
+                }, cell(18))
             }
-            gridContainer.addView(headerRow)
-
-            val gridCal = Calendar.getInstance()
-            gridCal.time = viewMonth.time
-            gridCal.set(Calendar.DAY_OF_MONTH, 1)
-            val firstDayOfWeek = gridCal.get(Calendar.DAY_OF_WEEK) - 1
-            val daysInMonth = viewMonth.getActualMaximum(Calendar.DAY_OF_MONTH)
-            val weeksNeeded = ceil((firstDayOfWeek + daysInMonth) / 7.0).toInt()
-            gridCal.add(Calendar.DAY_OF_MONTH, -firstDayOfWeek)
+            grid.addView(header)
 
             val today = Date()
-            for (week in 0 until weeksNeeded) {
-                val weekRow = LinearLayout(this)
-                weekRow.orientation = LinearLayout.HORIZONTAL
-                for (dow in 0 until 7) {
-                    val dayDate = gridCal.time
-                    val inMonth = gridCal.get(Calendar.MONTH) == viewMonth.get(Calendar.MONTH)
-                    val isSelected = isSameDay(dayDate, selectedDate)
-                    val isToday = isSameDay(dayDate, today)
-                    val dayNum = gridCal.get(Calendar.DAY_OF_MONTH)
-                    val cell = TextView(this).apply {
-                        text = if (!inMonth && gridCal.get(Calendar.MONTH) != (viewMonth.get(Calendar.MONTH) - 1 + 12) % 12) "" else dayNum.toString()
-                        textSize = 11f
-                        gravity = Gravity.CENTER
-                        layoutParams = LinearLayout.LayoutParams(0, dp(28), 1f)
-                        isClickable = inMonth
-                        isFocusable = inMonth
-                        foreground = if (inMonth) ContextCompat.getDrawable(this@MainActivity, R.drawable.focus_outline_circle) else null
-                        when {
-                            isSelected -> {
-                                background = oval(color(R.color.zg_primary))
-                                setTextColor(color(R.color.zg_white))
-                            }
-                            isToday -> {
-                                background = oval(null, color(R.color.zg_primary), 1)
-                                setTextColor(color(R.color.zg_primary))
-                            }
-                            !inMonth -> {
-                                background = null
-                                setTextColor(color(R.color.zg_muted_foreground))
-                            }
-                            else -> {
-                                background = null
-                                setTextColor(color(R.color.zg_foreground))
-                            }
+            // Always six weeks, so the calendar keeps its size from month to month.
+            for (week in 0 until 6) {
+                val row = weekRow()
+                for (column in 0 until 7) {
+                    val day = shown.days.getOrNull(week * 7 + column)
+                    val square = calendarText(day?.first ?: "", 12f, color(R.color.zg_foreground))
+                    val isShabbos = column == 6
+                    if (isShabbos) square.background = roundRect(color(R.color.zg_secondary), 6)
+                    if (day != null) {
+                        val date = day.second
+                        if (isSameDay(date, selectedDate)) {
+                            square.background = roundRect(color(R.color.zg_primary), 6)
+                            square.setTextColor(color(R.color.zg_white))
+                            square.tag = "selected"
+                        } else if (isSameDay(date, today)) {
+                            square.background = roundRect(color(R.color.zg_next_bg), 6, color(R.color.zg_accent), 1)
                         }
-                        if (isSelected) tag = "selected"
-                        setOnClickListener { selectDate(dayDate) }
+                        square.isClickable = true
+                        square.isFocusable = true
+                        square.foreground = ContextCompat.getDrawable(this, R.drawable.focus_outline)
+                        square.setOnClickListener {
+                            selectedDate = date
+                            followingToday = isSameDay(date, Date())
+                            loadZmanim()
+                            dialog.dismiss()
+                        }
                     }
-                    weekRow.addView(cell)
-                    gridCal.add(Calendar.DAY_OF_MONTH, 1)
+                    row.addView(square, cell(28))
                 }
-                gridContainer.addView(weekRow)
+                grid.addView(row)
             }
         }
 
-        prevMonthBtn.setOnClickListener {
-            viewMonth.add(Calendar.MONTH, -1)
-            refreshGrid()
-        }
-        nextMonthBtn.setOnClickListener {
-            viewMonth.add(Calendar.MONTH, 1)
-            refreshGrid()
-        }
+        left.setOnClickListener { move(if (rtl) 1 else -1); render() }
+        right.setOnClickListener { move(if (rtl) -1 else 1); render() }
 
-        refreshGrid()
+        render()
         return dialog
     }
 
@@ -863,7 +712,8 @@ class MainActivity : AppCompatActivity() {
                     label = config.label,
                     time = timeFmt.format(t),
                     rawTime = t,
-                    isNext = config.key == soonestKey
+                    isNext = config.key == soonestKey,
+                    isPast = isToday && !t.after(now)
                 )
             }
             .sortedBy { it.rawTime }

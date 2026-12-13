@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Base tokens, converted from src/index.css :root HSL variables -->
-    <color name="zg_background">#FAF7F2</color>
-    <color name="zg_foreground">#1A1E29</color>
-    <color name="zg_card">#FEFCFA</color>
-    <color name="zg_primary">#203A6F</color>
-    <color name="zg_secondary">#F3ECE2</color>
+    <color name="zg_background">#F3F4F6</color>
+    <color name="zg_foreground">#16181D</color>
+    <color name="zg_card">#FFFFFF</color>
+    <color name="zg_primary">#16284A</color>
+    <color name="zg_secondary">#EEF0F5</color>
     <color name="zg_secondary_foreground">#232B3D</color>
-    <color name="zg_muted_foreground">#6A7181</color>
+    <color name="zg_muted_foreground">#5F6673</color>
     <color name="zg_accent">#D97A26</color>
-    <color name="zg_border">#E7E1DA</color>
+    <color name="zg_border">#E1E4E9</color>
 
     <!-- Header gradient (already hex in ZmanimHeader.jsx) -->
     <color name="zg_header_start">#1A2E5A</color>
@@ -21,23 +21,23 @@
     <color name="zg_hebrew_yellow">#FFE082</color>
 
     <!-- Next-zman highlight (accent at 10% opacity, per ZmanRow.jsx) -->
-    <color name="zg_next_bg">#1AD97A26</color>
-    <color name="zg_next_text">#8A4A16</color>
+    <color name="zg_next_bg">#FCEBD5</color>
+    <color name="zg_next_text">#8A4A0B</color>
 
     <!-- Shabbat / Omer banners -->
-    <color name="zg_amber_start">#FFF7ED</color>
+    <color name="zg_amber_start">#FFF2D6</color>
     <color name="zg_amber_end">#FEF3C7</color>
     <color name="zg_amber_border">#FCD34D</color>
-    <color name="zg_amber_text">#92400E</color>
+    <color name="zg_amber_text">#7A4300</color>
 
-    <color name="zg_blue_start">#EFF6FF</color>
+    <color name="zg_blue_start">#E5ECF8</color>
     <color name="zg_blue_end">#DBEAFE</color>
     <color name="zg_blue_border">#93C5FD</color>
     <color name="zg_blue_text">#1E40AF</color>
 
     <color name="zg_white">#FFFFFF</color>
 
-    <color name="colorPrimary">#203A6F</color>
-    <color name="colorPrimaryDark">#1A2E5A</color>
+    <color name="colorPrimary">#16284A</color>
+    <color name="colorPrimaryDark">#16284A</color>
     <color name="colorAccent">#D97A26</color>
 </resources>

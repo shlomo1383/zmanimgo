@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import java.util.Date
 import kotlin.math.abs
@@ -15,7 +16,8 @@ data class ZmanRowItem(
     val label: String,
     val time: String,
     val rawTime: Date,
-    val isNext: Boolean
+    val isNext: Boolean,
+    val isPast: Boolean
 )
 
 class ZmanAdapter(
@@ -33,12 +35,12 @@ class ZmanAdapter(
 
     fun nextHasPassed(now: Date): Boolean = items.any { it.isNext && !it.rawTime.after(now) }
 
-    /** Refreshes the text of opened countdowns without rebinding rows. */
+    /** Refreshes the countdown on the next zman and on opened rows without rebinding them. */
     fun updateCountdowns(list: RecyclerView) {
         for (i in 0 until list.childCount) {
             val holder = list.getChildViewHolder(list.getChildAt(i)) as ViewHolder
             val item = items.getOrNull(holder.bindingAdapterPosition) ?: continue
-            if (item.label in expandedLabels) holder.timeInfo.text = timeInfoString(item)
+            if (item.isNext || item.label in expandedLabels) holder.timeInfo.text = timeInfoString(item)
         }
     }
 
@@ -84,6 +86,9 @@ class ZmanAdapter(
         holder.label.text = item.label
         holder.label.isSelected = true // starts the scrolling of long names
         holder.time.text = item.time
+        val context = holder.row.context
+        holder.label.setTextColor(ContextCompat.getColor(context, if (item.isPast) R.color.zg_muted_foreground else R.color.zg_foreground))
+        holder.time.setTextColor(ContextCompat.getColor(context, if (item.isPast) R.color.zg_muted_foreground else R.color.zg_primary))
         holder.nextBadge.visibility = if (item.isNext) View.VISIBLE else View.INVISIBLE
         if (item.isNext) {
             holder.row.setBackgroundResource(R.drawable.bg_row_next)
@@ -100,11 +105,13 @@ class ZmanAdapter(
         holder.animator?.cancel()
         holder.animator = null
         holder.detail.layoutParams = holder.detail.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
-        val expanded = item.label in expandedLabels
-        holder.timeInfo.text = if (expanded) timeInfoString(item) else ""
-        holder.detail.visibility = if (expanded || item.isNext) View.VISIBLE else View.GONE
+        // The next zman always shows how long is left; other rows show it when pressed.
+        val showInfo = item.isNext || item.label in expandedLabels
+        holder.timeInfo.text = if (showInfo) timeInfoString(item) else ""
+        holder.detail.visibility = if (showInfo) View.VISIBLE else View.GONE
 
         holder.row.setOnClickListener {
+            if (item.isNext) return@setOnClickListener
             val open = item.label !in expandedLabels
             if (open) expandedLabels.add(item.label) else expandedLabels.remove(item.label)
             slide(holder, item, open)
@@ -122,12 +129,6 @@ class ZmanAdapter(
 
     /** Opens or closes a row where it is, without moving the list. */
     private fun slide(holder: ViewHolder, item: ZmanRowItem, open: Boolean) {
-        // The next zman already has the second line, so only its text changes.
-        if (item.isNext) {
-            holder.timeInfo.text = if (open) timeInfoString(item) else ""
-            return
-        }
-
         val detail = holder.detail
         val from = if (detail.visibility == View.VISIBLE) detail.height else 0
         holder.animator?.cancel()

@@ -150,7 +150,7 @@ class SettingsActivity : AppCompatActivity() {
         val zmanimNavRow = LinearLayout(this)
         zmanimNavRow.orientation = LinearLayout.HORIZONTAL
         zmanimNavRow.gravity = Gravity.CENTER_VERTICAL
-        zmanimNavRow.background = roundRect(color(R.color.zg_card), 12, color(R.color.zg_border), 1)
+        zmanimNavRow.background = roundRect(color(R.color.zg_card), 8, color(R.color.zg_border), 1)
         zmanimNavRow.setPadding(dp(8), dp(6), dp(8), dp(6))
         zmanimNavRow.isClickable = true
         zmanimNavRow.isFocusable = true
@@ -189,7 +189,7 @@ class SettingsActivity : AppCompatActivity() {
             settings = settings.copy(useHebrewCalendar = checked)
             SettingsManager.save(this, settings)
         }
-        hebrewCalRow.background = roundRect(color(R.color.zg_card), 12, color(R.color.zg_border), 1)
+        hebrewCalRow.background = roundRect(color(R.color.zg_card), 8, color(R.color.zg_border), 1)
         hebrewCalRow.setPadding(dp(8), dp(6), dp(8), dp(6))
         hebrewCalRow.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) }
         content.addView(hebrewCalRow)
@@ -197,7 +197,7 @@ class SettingsActivity : AppCompatActivity() {
         content.addView(sectionHeader("Notifications"))
         val notifCard = LinearLayout(this)
         notifCard.orientation = LinearLayout.VERTICAL
-        notifCard.background = roundRect(color(R.color.zg_card), 12, color(R.color.zg_border), 1)
+        notifCard.background = roundRect(color(R.color.zg_card), 8, color(R.color.zg_border), 1)
 
         val nextZmanRow = settingsSwitchRow(
             "Next Zman in Status Bar",

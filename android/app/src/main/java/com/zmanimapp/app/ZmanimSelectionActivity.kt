@@ -10,7 +10,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -48,7 +47,6 @@ class ZmanimSelectionActivity : AppCompatActivity() {
             setSingleLine(true)
             ellipsize = TextUtils.TruncateAt.MARQUEE
             marqueeRepeatLimit = -1
-            isSelected = true
         }
     }
 
@@ -89,7 +87,7 @@ class ZmanimSelectionActivity : AppCompatActivity() {
         header.addView(title)
         root.addView(header)
 
-        val scroll = ScrollView(this)
+        val scroll = CenteringScrollView(this)
         scroll.isFocusable = false
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
@@ -115,7 +113,7 @@ class ZmanimSelectionActivity : AppCompatActivity() {
 
             val card = LinearLayout(this)
             card.orientation = LinearLayout.VERTICAL
-            card.background = roundRect(color(R.color.zg_card), 12, color(R.color.zg_border), 1)
+            card.background = roundRect(color(R.color.zg_card), 8, color(R.color.zg_border), 1)
             card.setPadding(dp(3), dp(3), dp(3), dp(3))
 
             for (z in zmanim) {
@@ -131,8 +129,10 @@ class ZmanimSelectionActivity : AppCompatActivity() {
                 names.orientation = LinearLayout.VERTICAL
                 names.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     .apply { marginEnd = dp(8) }
-                names.addView(scrollingText(z.label, 12f, R.color.zg_foreground))
-                names.addView(scrollingText(z.note, 10f, R.color.zg_muted_foreground))
+                val name = scrollingText(z.label, 12f, R.color.zg_foreground)
+                val note = scrollingText(z.note, 10f, R.color.zg_muted_foreground)
+                names.addView(name)
+                names.addView(note)
 
                 var checked = settings.mainScreenZmanim.contains(z.key)
                 val checkDot = ImageView(this).apply {
@@ -148,10 +148,10 @@ class ZmanimSelectionActivity : AppCompatActivity() {
                     settings = settings.copy(mainScreenZmanim = updated)
                     SettingsManager.save(this, settings)
                 }
-                row.setOnFocusChangeListener { view, focused ->
-                    if (focused) scroll.post {
-                        scroll.smoothScrollTo(0, card.top + view.top + view.height / 2 - scroll.height / 2)
-                    }
+                // Only the selected row scrolls its text, which keeps the page light.
+                row.setOnFocusChangeListener { _, focused ->
+                    name.isSelected = focused
+                    note.isSelected = focused
                 }
                 row.addView(names)
                 row.addView(checkDot)
