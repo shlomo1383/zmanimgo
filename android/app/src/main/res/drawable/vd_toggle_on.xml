@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+    <group
+        android:name="dot"
+        android:pivotX="10"
+        android:pivotY="10">
+        <path
+            android:name="circle_fill"
+            android:pathData="M10,1.5 a8.5,8.5 0 1,1 0,17 a8.5,8.5 0 1,1 0,-17 Z"
+            android:fillColor="@color/zg_primary"
+            android:fillAlpha="1" />
+        <path
+            android:name="circle_stroke"
+            android:pathData="M10,1.5 a8.5,8.5 0 1,1 0,17 a8.5,8.5 0 1,1 0,-17 Z"
+            android:strokeColor="@color/zg_border"
+            android:strokeWidth="1"
+            android:strokeAlpha="0" />
+        <path
+            android:name="check"
+            android:pathData="M5.7,10.4 L8.6,13.3 L14.4,6.7"
+            android:strokeColor="@color/zg_white"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeAlpha="1"
+            android:trimPathEnd="1" />
+    </group>
+</vector>

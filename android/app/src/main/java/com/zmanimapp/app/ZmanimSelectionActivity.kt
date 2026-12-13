@@ -1,13 +1,11 @@
 ﻿package com.zmanimapp.app
 
-import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Animatable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -28,18 +26,6 @@ class ZmanimSelectionActivity : AppCompatActivity() {
         d.cornerRadius = dp(radiusDp).toFloat()
         d.setColor(fillColor)
         if (strokeColor != null) d.setStroke(dp(strokeWidthDp), strokeColor)
-        return d
-    }
-
-    private fun ovalToggle(checked: Boolean): GradientDrawable {
-        val d = GradientDrawable()
-        d.shape = GradientDrawable.OVAL
-        if (checked) {
-            d.setColor(color(R.color.zg_primary))
-        } else {
-            d.setColor(Color.TRANSPARENT)
-            d.setStroke(dp(1), color(R.color.zg_border))
-        }
         return d
     }
 
@@ -117,24 +103,17 @@ class ZmanimSelectionActivity : AppCompatActivity() {
             }
 
             val checked0 = settings.mainScreenZmanim.contains(z.key)
-            val checkDot = FrameLayout(this).apply {
+            var checked = checked0
+            val checkDot = ImageView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
-                background = ovalToggle(checked0)
-                tag = checked0
+                setImageResource(if (checked0) R.drawable.vd_toggle_on else R.drawable.vd_toggle_off)
             }
-            val checkIcon = ImageView(this).apply {
-                setImageResource(R.drawable.ic_check)
-                setColorFilter(color(R.color.zg_white))
-                layoutParams = FrameLayout.LayoutParams(dp(11), dp(11), Gravity.CENTER)
-                visibility = if (checked0) View.VISIBLE else View.GONE
-            }
-            checkDot.addView(checkIcon)
 
             row.setOnClickListener {
-                val nowChecked = !(checkDot.tag as Boolean)
-                checkDot.tag = nowChecked
-                checkDot.background = ovalToggle(nowChecked)
-                checkIcon.visibility = if (nowChecked) View.VISIBLE else View.GONE
+                checked = !checked
+                val nowChecked = checked
+                checkDot.setImageResource(if (nowChecked) R.drawable.avd_toggle_to_on else R.drawable.avd_toggle_to_off)
+                (checkDot.drawable as? Animatable)?.start()
                 val updated = if (nowChecked) settings.mainScreenZmanim + z.key else settings.mainScreenZmanim - z.key
                 settings = settings.copy(mainScreenZmanim = updated)
                 SettingsManager.save(this, settings)
