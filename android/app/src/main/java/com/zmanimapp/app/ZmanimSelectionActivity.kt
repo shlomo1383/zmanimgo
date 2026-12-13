@@ -113,7 +113,7 @@ class ZmanimSelectionActivity : AppCompatActivity() {
 
             val card = LinearLayout(this)
             card.orientation = LinearLayout.VERTICAL
-            card.background = roundRect(color(R.color.zg_card), 8, color(R.color.zg_border), 1)
+            card.background = roundRect(color(R.color.zg_card), 12, color(R.color.zg_border), 1)
             card.setPadding(dp(3), dp(3), dp(3), dp(3))
 
             for (z in zmanim) {

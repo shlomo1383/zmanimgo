@@ -11,7 +11,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="34dp"
+        android:minHeight="30dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingStart="10dp"
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:paddingEnd="8dp"
-            android:textSize="13sp"
+            android:textSize="12sp"
             android:textColor="@color/zg_foreground"
             android:ellipsize="marquee"
             android:marqueeRepeatLimit="marquee_forever"
@@ -74,6 +74,5 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginStart="10dp"
-        android:layout_marginEnd="10dp"
         android:background="@color/zg_border" />
 </LinearLayout>

@@ -20,6 +20,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -530,6 +531,14 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
         }
 
+    private fun oval(fillColor: Int, strokeColor: Int? = null): GradientDrawable {
+        val d = GradientDrawable()
+        d.shape = GradientDrawable.OVAL
+        d.setColor(fillColor)
+        if (strokeColor != null) d.setStroke(dp(1), strokeColor)
+        return d
+    }
+
     private fun buildCalendar(
         rtl: Boolean,
         weekdays: List<String>,
@@ -539,44 +548,47 @@ class MainActivity : AppCompatActivity() {
     ): DatePopup {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.background = roundRect(color(R.color.zg_card), 8)
-        root.clipToOutline = true
-
-        val bar = LinearLayout(this)
-        bar.orientation = LinearLayout.HORIZONTAL
-        bar.gravity = Gravity.CENTER_VERTICAL
-        bar.setBackgroundColor(color(R.color.zg_primary))
-        bar.setPadding(dp(4), dp(4), dp(4), dp(4))
+        root.background = roundRect(color(R.color.zg_card), 16)
+        root.setPadding(dp(6), dp(10), dp(6), dp(8))
 
         fun arrow(icon: Int, description: String) = ImageButton(this).apply {
             setImageResource(icon)
-            setColorFilter(color(R.color.zg_white))
+            setColorFilter(color(R.color.zg_primary))
             scaleType = ImageView.ScaleType.FIT_CENTER
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = null
-            foreground = ContextCompat.getDrawable(this@MainActivity, R.drawable.focus_outline)
+            setPadding(dp(7), dp(7), dp(7), dp(7))
+            background = oval(color(R.color.zg_secondary))
+            foreground = ContextCompat.getDrawable(this@MainActivity, R.drawable.focus_outline_circle)
             contentDescription = description
-            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
+            layoutParams = LinearLayout.LayoutParams(dp(28), dp(28))
         }
 
         // Hebrew months run right to left, so there the left arrow goes forward.
         val left = arrow(R.drawable.ic_chevron_left, if (rtl) "Next month" else "Previous month")
         val right = arrow(R.drawable.ic_chevron_right, if (rtl) "Previous month" else "Next month")
+
         val titles = LinearLayout(this)
         titles.orientation = LinearLayout.VERTICAL
         titles.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        val monthTitle = calendarText("", 14f, color(R.color.zg_white))
-        monthTitle.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        val monthTitle = calendarText("", 15f, color(R.color.zg_primary))
+        monthTitle.setTypeface(monthTitle.typeface, android.graphics.Typeface.BOLD)
         titles.addView(monthTitle)
-        titles.addView(calendarText(selectedText, 10f, 0xFFB9C3DA.toInt()))
+        titles.addView(calendarText(selectedText, 11f, color(R.color.zg_muted_foreground)))
+
+        val bar = LinearLayout(this)
+        bar.orientation = LinearLayout.HORIZONTAL
+        bar.gravity = Gravity.CENTER_VERTICAL
         bar.addView(left)
         bar.addView(titles)
         bar.addView(right)
         root.addView(bar)
 
+        val divider = View(this)
+        divider.setBackgroundColor(color(R.color.zg_border))
+        root.addView(divider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+            .apply { setMargins(dp(2), dp(8), dp(2), dp(4)) })
+
         val grid = LinearLayout(this)
         grid.orientation = LinearLayout.VERTICAL
-        grid.setPadding(dp(4), dp(2), dp(4), dp(4))
         root.addView(grid)
 
         val dialog = DatePopup(this, root)
@@ -586,8 +598,6 @@ class MainActivity : AppCompatActivity() {
             layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
 
-        fun cell(height: Int) = LinearLayout.LayoutParams(0, dp(height), 1f).apply { setMargins(dp(1), dp(1), dp(1), dp(1)) }
-
         fun render() {
             val shown = month()
             monthTitle.text = shown.title
@@ -595,41 +605,43 @@ class MainActivity : AppCompatActivity() {
 
             val header = weekRow()
             for (name in weekdays) {
-                header.addView(calendarText(name, 10f, color(R.color.zg_muted_foreground)).apply {
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                }, cell(18))
+                header.addView(
+                    calendarText(name, 11f, color(R.color.zg_muted_foreground)),
+                    LinearLayout.LayoutParams(0, dp(20), 1f)
+                )
             }
             grid.addView(header)
 
             val today = Date()
-            // Always six weeks, so the calendar keeps its size from month to month.
-            for (week in 0 until 6) {
+            val weeks = (shown.days.size + 6) / 7
+            for (week in 0 until weeks) {
                 val row = weekRow()
                 for (column in 0 until 7) {
+                    val slot = FrameLayout(this)
                     val day = shown.days.getOrNull(week * 7 + column)
-                    val square = calendarText(day?.first ?: "", 12f, color(R.color.zg_foreground))
-                    val isShabbos = column == 6
-                    if (isShabbos) square.background = roundRect(color(R.color.zg_secondary), 6)
                     if (day != null) {
                         val date = day.second
+                        val circle = calendarText(day.first, 12f, color(R.color.zg_foreground))
                         if (isSameDay(date, selectedDate)) {
-                            square.background = roundRect(color(R.color.zg_primary), 6)
-                            square.setTextColor(color(R.color.zg_white))
-                            square.tag = "selected"
+                            circle.background = oval(color(R.color.zg_primary))
+                            circle.setTextColor(color(R.color.zg_white))
+                            circle.tag = "selected"
                         } else if (isSameDay(date, today)) {
-                            square.background = roundRect(color(R.color.zg_next_bg), 6, color(R.color.zg_accent), 1)
+                            circle.background = oval(Color.TRANSPARENT, color(R.color.zg_primary))
+                            circle.setTextColor(color(R.color.zg_primary))
                         }
-                        square.isClickable = true
-                        square.isFocusable = true
-                        square.foreground = ContextCompat.getDrawable(this, R.drawable.focus_outline)
-                        square.setOnClickListener {
+                        circle.isClickable = true
+                        circle.isFocusable = true
+                        circle.foreground = ContextCompat.getDrawable(this, R.drawable.focus_outline_circle)
+                        circle.setOnClickListener {
                             selectedDate = date
                             followingToday = isSameDay(date, Date())
                             loadZmanim()
                             dialog.dismiss()
                         }
+                        slot.addView(circle, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
                     }
-                    row.addView(square, cell(28))
+                    row.addView(slot, LinearLayout.LayoutParams(0, dp(30), 1f))
                 }
                 grid.addView(row)
             }
@@ -712,8 +724,7 @@ class MainActivity : AppCompatActivity() {
                     label = config.label,
                     time = timeFmt.format(t),
                     rawTime = t,
-                    isNext = config.key == soonestKey,
-                    isPast = isToday && !t.after(now)
+                    isNext = config.key == soonestKey
                 )
             }
             .sortedBy { it.rawTime }

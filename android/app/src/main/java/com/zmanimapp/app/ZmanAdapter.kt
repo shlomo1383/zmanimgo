@@ -7,7 +7,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import java.util.Date
 import kotlin.math.abs
@@ -16,8 +15,7 @@ data class ZmanRowItem(
     val label: String,
     val time: String,
     val rawTime: Date,
-    val isNext: Boolean,
-    val isPast: Boolean
+    val isNext: Boolean
 )
 
 class ZmanAdapter(
@@ -86,9 +84,6 @@ class ZmanAdapter(
         holder.label.text = item.label
         holder.label.isSelected = true // starts the scrolling of long names
         holder.time.text = item.time
-        val context = holder.row.context
-        holder.label.setTextColor(ContextCompat.getColor(context, if (item.isPast) R.color.zg_muted_foreground else R.color.zg_foreground))
-        holder.time.setTextColor(ContextCompat.getColor(context, if (item.isPast) R.color.zg_muted_foreground else R.color.zg_primary))
         holder.nextBadge.visibility = if (item.isNext) View.VISIBLE else View.INVISIBLE
         if (item.isNext) {
             holder.row.setBackgroundResource(R.drawable.bg_row_next)
