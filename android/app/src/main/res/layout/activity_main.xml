@@ -8,142 +8,56 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:background="@drawable/bg_header_gradient"
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
         android:paddingTop="6dp"
-        android:paddingBottom="8dp"
+        android:paddingBottom="6dp"
         android:elevation="4dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <FrameLayout
-                android:id="@+id/refreshButtonBox"
-                android:foreground="@drawable/focus_outline"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:background="@drawable/bg_glass_button"
-                android:clickable="true"
-                android:focusable="true"
-                android:contentDescription="Refresh location">
-
-                <ImageView
-                    android:id="@+id/refreshIcon"
-                    android:layout_width="15dp"
-                    android:layout_height="15dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/ic_refresh"
-                    android:contentDescription="@null" />
-            </FrameLayout>
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="ZmanimGo"
-                android:textColor="@color/zg_white"
-                android:textSize="23sp"
-                android:maxLines="1"
-                android:textStyle="bold"
-                android:fontFamily="cursive" />
-
-            <ImageButton
-                android:id="@+id/settingsButton"
-                android:foreground="@drawable/focus_outline"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:background="@drawable/bg_glass_button"
-                android:padding="7dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_settings"
-                android:contentDescription="Open settings" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/locationRow"
+        <FrameLayout
+            android:id="@+id/refreshButtonBox"
             android:foreground="@drawable/focus_outline"
-            android:layout_width="match_parent"
-            android:layout_height="28dp"
-            android:layout_marginTop="6dp"
-            android:orientation="horizontal"
-            android:gravity="center"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
             android:background="@drawable/bg_glass_button"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
             android:clickable="true"
             android:focusable="true"
-            android:contentDescription="Change location">
+            android:contentDescription="Refresh location">
 
             <ImageView
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:layout_marginEnd="6dp"
-                android:alpha="0.75"
-                android:src="@drawable/ic_location"
+                android:id="@+id/refreshIcon"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_refresh"
                 android:contentDescription="@null" />
+        </FrameLayout>
 
-            <TextView
-                android:id="@+id/locationText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="@color/zg_white"
-                android:textSize="12sp"
-                android:fontFamily="sans-serif-medium"
-                android:singleLine="true"
-                android:text="Detecting..."
-                android:ellipsize="marquee"
-                android:marqueeRepeatLimit="marquee_forever" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/dateRow"
-            android:foreground="@drawable/focus_outline"
-            android:layout_width="match_parent"
-            android:layout_height="28dp"
-            android:layout_marginTop="4dp"
-            android:orientation="horizontal"
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:gravity="center"
+            android:text="ZmanimGo"
+            android:textColor="@color/zg_white"
+            android:textSize="17sp"
+            android:maxLines="1"
+            android:letterSpacing="0.03"
+            android:fontFamily="sans-serif-medium" />
+
+        <ImageButton
+            android:id="@+id/settingsButton"
+            android:foreground="@drawable/focus_outline"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
             android:background="@drawable/bg_glass_button"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:clickable="true"
-            android:focusable="true">
-
-            <ImageView
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:layout_marginEnd="6dp"
-                android:alpha="0.75"
-                android:src="@drawable/ic_calendar"
-                android:contentDescription="@null" />
-
-            <TextView
-                android:id="@+id/dateText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="@color/zg_white"
-                android:textSize="12sp"
-                android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
-                android:ellipsize="end" />
-            <TextView
-                android:id="@+id/hebrewDateText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="@color/zg_hebrew_yellow"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:fontFamily="serif"
-                android:maxLines="1"
-                android:layout_marginStart="10dp"
-                android:textDirection="rtl" />
-        </LinearLayout>
+            android:padding="7dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_settings"
+            android:contentDescription="Open settings" />
     </LinearLayout>
 
     <LinearLayout
@@ -154,8 +68,112 @@
         android:background="@color/zg_background"
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
-        android:paddingTop="6dp"
+        android:paddingTop="8dp"
         android:paddingBottom="6dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card_list"
+            android:padding="3dp"
+            android:layout_marginBottom="6dp">
+
+            <LinearLayout
+                android:id="@+id/locationRow"
+                android:foreground="@drawable/focus_outline"
+                android:layout_width="match_parent"
+                android:layout_height="28dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_info_row"
+                android:paddingStart="7dp"
+                android:paddingEnd="4dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="Change location">
+
+                <ImageView
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:layout_marginEnd="6dp"
+                    android:src="@drawable/ic_location"
+                    android:tint="@color/zg_gold_text"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:id="@+id/locationText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/zg_foreground"
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:singleLine="true"
+                    android:text="Detecting..."
+                    android:ellipsize="marquee"
+                    android:marqueeRepeatLimit="marquee_forever" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron_right"
+                    android:tint="@color/zg_past"
+                    android:contentDescription="@null" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="7dp"
+                android:layout_marginEnd="7dp"
+                android:background="@color/zg_border" />
+
+            <LinearLayout
+                android:id="@+id/dateRow"
+                android:foreground="@drawable/focus_outline"
+                android:layout_width="match_parent"
+                android:layout_height="28dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_info_row"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:layout_marginEnd="6dp"
+                    android:src="@drawable/ic_calendar"
+                    android:tint="@color/zg_gold_text"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:id="@+id/dateText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/zg_foreground"
+                    android:textSize="12sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <TextView
+                    android:id="@+id/hebrewDateText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/zg_hebrew_yellow"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:fontFamily="serif"
+                    android:maxLines="1"
+                    android:layout_marginStart="8dp"
+                    android:textDirection="rtl" />
+            </LinearLayout>
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/shabbatBanner"
@@ -167,11 +185,11 @@
             android:focusableInTouchMode="false"
             android:descendantFocusability="blocksDescendants"
             android:background="@drawable/bg_banner_amber"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
-            android:layout_marginBottom="4dp"
+            android:layout_marginBottom="6dp"
             android:visibility="gone">
 
             <TextView
@@ -201,11 +219,11 @@
             android:focusableInTouchMode="false"
             android:descendantFocusability="blocksDescendants"
             android:background="@drawable/bg_omer_banner"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:paddingTop="4dp"
             android:paddingBottom="4dp"
-            android:layout_marginBottom="4dp"
+            android:layout_marginBottom="6dp"
             android:visibility="gone">
 
             <TextView
@@ -233,7 +251,6 @@
             android:layout_weight="1"
             android:orientation="vertical"
             android:background="@drawable/bg_card_list"
-            android:elevation="2dp"
             android:clipToPadding="false">
 
             <androidx.recyclerview.widget.RecyclerView

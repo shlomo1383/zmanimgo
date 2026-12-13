@@ -548,7 +548,7 @@ class MainActivity : AppCompatActivity() {
     ): DatePopup {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.background = roundRect(color(R.color.zg_card), 16)
+        root.background = roundRect(color(R.color.zg_card), 14, color(R.color.zg_border), 1)
         root.setPadding(dp(6), dp(10), dp(6), dp(8))
 
         fun arrow(icon: Int, description: String) = ImageButton(this).apply {
@@ -606,7 +606,7 @@ class MainActivity : AppCompatActivity() {
             val header = weekRow()
             for (name in weekdays) {
                 header.addView(
-                    calendarText(name, 11f, color(R.color.zg_muted_foreground)),
+                    calendarText(name, 11f, color(R.color.zg_gold_text)),
                     LinearLayout.LayoutParams(0, dp(20), 1f)
                 )
             }

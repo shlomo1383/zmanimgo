@@ -1,34 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Base tokens, converted from src/index.css :root HSL variables -->
-    <color name="zg_background">#FAF7F2</color>
-    <color name="zg_foreground">#1A1E29</color>
-    <color name="zg_card">#FEFCFA</color>
-    <color name="zg_primary">#203A6F</color>
-    <color name="zg_secondary">#F3ECE2</color>
+    <color name="zg_background">#F5F2EA</color>
+    <color name="zg_foreground">#1C2333</color>
+    <color name="zg_card">#FFFFFF</color>
+    <color name="zg_primary">#1B2A4A</color>
+    <color name="zg_secondary">#EFE9DB</color>
     <color name="zg_secondary_foreground">#232B3D</color>
-    <color name="zg_muted_foreground">#6A7181</color>
-    <color name="zg_accent">#D97A26</color>
-    <color name="zg_border">#E7E1DA</color>
+    <color name="zg_muted_foreground">#7A7466</color>
+    <color name="zg_accent">#B8893B</color>
+    <color name="zg_border">#E8E2D3</color>
 
     <!-- Header gradient (already hex in ZmanimHeader.jsx) -->
-    <color name="zg_header_start">#1A2E5A</color>
-    <color name="zg_header_mid">#22386E</color>
-    <color name="zg_header_end">#1C3060</color>
+    <color name="zg_header_start">#1B2A4A</color>
+    <color name="zg_header_mid">#1B2A4A</color>
+    <color name="zg_header_end">#1B2A4A</color>
 
     <!-- Header "glass" surfaces -->
-    <color name="zg_glass">#22FFFFFF</color>
-    <color name="zg_hebrew_yellow">#FFE082</color>
+    <color name="zg_glass">#1FFFFFFF</color>
+    <color name="zg_hebrew_yellow">#8A6D2F</color>
 
     <!-- Next-zman highlight (accent at 10% opacity, per ZmanRow.jsx) -->
-    <color name="zg_next_bg">#1AD97A26</color>
-    <color name="zg_next_text">#8A4A16</color>
+    <color name="zg_next_bg">#1B2A4A</color>
+    <color name="zg_next_text">#3B2D0A</color>
 
     <!-- Shabbat / Omer banners -->
-    <color name="zg_amber_start">#FFF7ED</color>
-    <color name="zg_amber_end">#FEF3C7</color>
-    <color name="zg_amber_border">#FCD34D</color>
-    <color name="zg_amber_text">#92400E</color>
+    <color name="zg_amber_start">#F8EDD2</color>
+    <color name="zg_amber_end">#F8EDD2</color>
+    <color name="zg_amber_border">#E0C17A</color>
+    <color name="zg_amber_text">#6B4A0E</color>
 
     <color name="zg_blue_start">#EFF6FF</color>
     <color name="zg_blue_end">#DBEAFE</color>
@@ -37,7 +37,11 @@
 
     <color name="zg_white">#FFFFFF</color>
 
-    <color name="colorPrimary">#203A6F</color>
-    <color name="colorPrimaryDark">#1A2E5A</color>
-    <color name="colorAccent">#D97A26</color>
+    <color name="colorPrimary">#1B2A4A</color>
+    <color name="colorPrimaryDark">#1B2A4A</color>
+    <color name="colorAccent">#B8893B</color>
+
+    <color name="zg_gold">#E6C887</color>
+    <color name="zg_gold_text">#8A6D2F</color>
+    <color name="zg_past">#9A9486</color>
 </resources>

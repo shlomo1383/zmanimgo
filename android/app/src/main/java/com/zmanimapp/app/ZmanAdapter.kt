@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import java.util.Date
 import kotlin.math.abs
@@ -85,16 +86,26 @@ class ZmanAdapter(
         holder.label.isSelected = true // starts the scrolling of long names
         holder.time.text = item.time
         holder.nextBadge.visibility = if (item.isNext) View.VISIBLE else View.INVISIBLE
+        val ctx = holder.row.context
+        // Zmanim already behind us (only while today's list has an upcoming one) are shown softer.
+        val passed = !item.isNext && items.any { it.isNext } && !item.rawTime.after(Date())
         if (item.isNext) {
             holder.row.setBackgroundResource(R.drawable.bg_row_next)
             holder.divider.visibility = View.INVISIBLE
             holder.label.setTypeface(null, android.graphics.Typeface.BOLD)
             holder.time.setTypeface(null, android.graphics.Typeface.BOLD)
+            holder.label.setTextColor(ContextCompat.getColor(ctx, R.color.zg_white))
+            holder.time.setTextColor(ContextCompat.getColor(ctx, R.color.zg_white))
+            holder.timeInfo.setTextColor(ContextCompat.getColor(ctx, R.color.zg_gold))
         } else {
             holder.row.setBackgroundColor(0x00000000)
             holder.divider.visibility = View.VISIBLE
             holder.label.setTypeface(null, android.graphics.Typeface.NORMAL)
             holder.time.setTypeface(null, android.graphics.Typeface.NORMAL)
+            val text = if (passed) R.color.zg_past else R.color.zg_foreground
+            holder.label.setTextColor(ContextCompat.getColor(ctx, text))
+            holder.time.setTextColor(ContextCompat.getColor(ctx, if (passed) R.color.zg_past else R.color.zg_primary))
+            holder.timeInfo.setTextColor(ContextCompat.getColor(ctx, R.color.zg_muted_foreground))
         }
 
         holder.animator?.cancel()
