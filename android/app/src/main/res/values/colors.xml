@@ -36,4 +36,8 @@
     <color name="zg_blue_text">#1E40AF</color>
 
     <color name="zg_white">#FFFFFF</color>
+
+    <color name="colorPrimary">#203A6F</color>
+    <color name="colorPrimaryDark">#1A2E5A</color>
+    <color name="colorAccent">#D97A26</color>
 </resources>
