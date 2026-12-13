@@ -64,18 +64,23 @@ class MainActivity : AppCompatActivity() {
     private var selectedDate: Date = Date()
 
     private var refreshAfterPermission = false
+    private var followingToday = true
+    private var cancelSearch: (() -> Unit)? = null
+    private val ticker = android.os.Handler(Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() {
+            onTick()
+            ticker.postDelayed(this, 1000 - System.currentTimeMillis() % 1000)
+        }
+    }
     private var focusFirstZman = true
 
     private val locationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
             val granted = results.values.any { it }
             when {
-                granted && refreshAfterPermission -> handleReload()
-                granted -> detectLocation()
-                else -> {
-                    if (refreshAfterPermission) toast("Location permission is off. Allow it in the phone's app settings.")
-                    if (currentLat == null) useFallbackLocation()
-                }
+                granted -> findLocation(refreshAfterPermission)
+                refreshAfterPermission -> toast("Location permission is off. Allow it in the phone's app settings.")
             }
             refreshAfterPermission = false
         }
@@ -119,6 +124,8 @@ class MainActivity : AppCompatActivity() {
         omerText = findViewById(R.id.omerText)
 
         adapter = ZmanAdapter(emptyList())
+        // No change animations: rows are reloaded in place and the d-pad focus stays put.
+        recyclerView.itemAnimator = null
         recyclerView.layoutManager = LinearLayoutManager(this)
         recyclerView.adapter = adapter
 
@@ -139,7 +146,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        requestLocationOrFallback()
+        startWithSavedLocation()
     }
 
     // The calendar is built ahead of time so it opens as soon as the date is pressed.
@@ -165,162 +172,184 @@ class MainActivity : AppCompatActivity() {
         if (currentLat != null && currentLng != null) {
             loadZmanim()
         }
+        ticker.post(tick)
+    }
+
+    override fun onPause() {
+        ticker.removeCallbacks(tick)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        cancelSearch?.invoke()
+        super.onDestroy()
+    }
+
+    /** Runs once a second while the screen is showing. */
+    private fun onTick() {
+        val now = Date()
+        if (followingToday && !isSameDay(selectedDate, now)) {
+            selectedDate = now
+            loadZmanim()
+        } else if (adapter.nextHasPassed(now)) {
+            loadZmanim()
+        }
+        adapter.updateCountdowns(recyclerView)
     }
 
 
-    private fun requestLocationOrFallback() {
-        val fineGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val coarseGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (fineGranted || coarseGranted) {
-            detectLocation()
+    private fun hasLocationPermission(): Boolean =
+        locationPermissions.any { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
+
+    private fun locationPrefs() = getSharedPreferences("CapacitorStorage", MODE_PRIVATE)
+
+    /** Shows zmanim right away from the last known place, then looks for a newer one. */
+    private fun startWithSavedLocation() {
+        val prefs = locationPrefs()
+        val lat = prefs.getString("zgo_last_lat", null)?.toDoubleOrNull()
+        val lng = prefs.getString("zgo_last_lng", null)?.toDoubleOrNull()
+
+        if (lat != null && lng != null) {
+            currentLat = lat
+            currentLng = lng
+            locationText.text = prefs.getString("zgo_last_name", null) ?: "Saved location"
         } else {
-            locationPermissionLauncher.launch(locationPermissions)
+            currentLat = 40.7128
+            currentLng = -74.0060
+            locationText.text = "New York, NY (default)"
         }
-    }
+        loadZmanim()
 
-    private fun detectLocation() {
-        locationText.text = "Detecting..."
-        val lm = getSystemService(LOCATION_SERVICE) as LocationManager
-        val fineGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val coarseGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (!fineGranted && !coarseGranted) {
-            useFallbackLocation()
-            return
-        }
+        // A city the user typed in stays until they press refresh.
+        if (prefs.getBoolean("zgo_manual", false)) return
 
-        var best: Location? = null
-        try {
-            for (provider in lm.getProviders(true)) {
-                val loc = lm.getLastKnownLocation(provider) ?: continue
-                if (best == null || loc.accuracy < best!!.accuracy) best = loc
-            }
-        } catch (e: SecurityException) { }
-
-        if (best != null) {
-            onLocationResolved(best.latitude, best.longitude)
-            return
-        }
-
-        val provider = if (fineGranted) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
-        try {
-            if (lm.isProviderEnabled(provider)) {
-                lm.requestSingleUpdate(provider, { loc -> onLocationResolved(loc.latitude, loc.longitude) }, Looper.getMainLooper())
-            } else {
-                useFallbackLocation()
-            }
-        } catch (e: SecurityException) {
-            useFallbackLocation()
-        }
+        if (hasLocationPermission()) findLocation(false)
+        else locationPermissionLauncher.launch(locationPermissions)
     }
 
     private fun handleReload() {
         selectedDate = Date()
+        followingToday = true
+        focusFirstZman = true
         loadZmanim()
 
-        val fineGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val coarseGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (!fineGranted && !coarseGranted) {
+        if (!hasLocationPermission()) {
             refreshAfterPermission = true
             locationPermissionLauncher.launch(locationPermissions)
             return
         }
+        findLocation(true)
+    }
+
+    /** Looks for the phone's location in the background. Zmanim stay on screen meanwhile. */
+    private fun findLocation(userAsked: Boolean) {
+        cancelSearch?.invoke()
 
         val lm = getSystemService(LOCATION_SERVICE) as LocationManager
-        val wanted = if (fineGranted) {
-            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-        } else {
-            listOf(LocationManager.NETWORK_PROVIDER)
-        }
+        val fineGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val wanted = mutableListOf("fused", LocationManager.NETWORK_PROVIDER)
+        if (fineGranted) wanted.add(LocationManager.GPS_PROVIDER)
         val providers = wanted.filter { it in lm.allProviders && lm.isProviderEnabled(it) }
         if (providers.isEmpty()) {
-            toast("Location is turned off on this phone.")
+            if (userAsked) toast("Location is turned off on this phone.")
             return
         }
 
-        val refreshIcon = findViewById<ImageView>(R.id.refreshIcon)
-        val refreshBox = findViewById<View>(R.id.refreshButtonBox)
-        val previousName = locationText.text
-        val handler = android.os.Handler(Looper.getMainLooper())
-        var done = false
-        var listener: LocationListener? = null
+        fun lastKnown(): Location? = try {
+            providers.mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }
+        } catch (e: SecurityException) { null }
 
-        fun finish(found: Location?) {
-            if (done) return
-            done = true
+        // The phone's last position is instant, so use it while waiting for a fresh one.
+        lastKnown()?.let { onLocationResolved(it.latitude, it.longitude) }
+
+        val refreshIcon = findViewById<ImageView>(R.id.refreshIcon)
+        val handler = android.os.Handler(Looper.getMainLooper())
+        var listener: LocationListener? = null
+        var timeout: Runnable? = null
+
+        fun stop() {
             listener?.let { lm.removeUpdates(it) }
+            timeout?.let { handler.removeCallbacks(it) }
             spinAnimator?.cancel()
             spinAnimator = null
             refreshIcon.rotation = 0f
-            refreshBox.isEnabled = true
-            if (found != null) {
-                onLocationResolved(found.latitude, found.longitude)
-                toast("Location updated")
-            } else {
-                locationText.text = previousName
-                toast("Couldn't find your location. Try near a window.")
-            }
+            cancelSearch = null
         }
-
-        spinAnimator?.cancel()
-        spinAnimator = ObjectAnimator.ofFloat(refreshIcon, "rotation", 0f, 360f).apply {
-            duration = 700
-            repeatCount = ObjectAnimator.INFINITE
-            interpolator = LinearInterpolator()
-            start()
-        }
-        refreshBox.isEnabled = false
-        locationText.text = "Detecting..."
 
         // Every method is written out: older Android versions have no defaults for them.
         val newListener = object : LocationListener {
-            override fun onLocationChanged(location: Location) = finish(location)
+            override fun onLocationChanged(location: Location) {
+                stop()
+                onLocationResolved(location.latitude, location.longitude)
+                if (userAsked) toast("Location updated")
+            }
             override fun onProviderEnabled(provider: String) {}
             override fun onProviderDisabled(provider: String) {}
             @Deprecated("Deprecated in Java")
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
         }
         listener = newListener
+        timeout = Runnable {
+            stop()
+            if (userAsked) toast("Couldn't get a new location. Using the last one.")
+        }
+        cancelSearch = { stop() }
+
+        spinAnimator = ObjectAnimator.ofFloat(refreshIcon, "rotation", 0f, 360f).apply {
+            duration = 700
+            repeatCount = ObjectAnimator.INFINITE
+            interpolator = LinearInterpolator()
+            start()
+        }
 
         try {
             for (provider in providers) {
                 lm.requestLocationUpdates(provider, 0L, 0f, newListener, Looper.getMainLooper())
             }
-            handler.postDelayed({
-                // No fresh fix in time: fall back to the phone's last known position.
-                val last = try {
-                    providers.mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }
-                } catch (e: SecurityException) { null }
-                finish(last)
-            }, 10000)
+            handler.postDelayed(timeout!!, 60000)
         } catch (e: SecurityException) {
-            finish(null)
+            stop()
         }
     }
 
-    private fun useFallbackLocation() {
-        onLocationResolved(40.7128, -74.0060, "New York, NY (default)")
-    }
+    private fun onLocationResolved(lat: Double, lng: Double, typedName: String? = null) {
+        val prefs = locationPrefs()
+        val savedName = prefs.getString("zgo_last_name", null)
+        val distance = FloatArray(1)
+        currentLat?.let { Location.distanceBetween(it, currentLng!!, lat, lng, distance) }
+        val samePlace = savedName != null && currentLat != null && distance[0] < 2000f
 
-    private fun onLocationResolved(lat: Double, lng: Double, presetName: String? = null) {
         currentLat = lat
         currentLng = lng
-
-        getSharedPreferences("CapacitorStorage", MODE_PRIVATE).edit()
+        prefs.edit()
             .putString("zgo_last_lat", lat.toString())
             .putString("zgo_last_lng", lng.toString())
+            .putBoolean("zgo_manual", typedName != null)
             .apply()
 
-        if (presetName != null) {
-            locationText.text = presetName
-            loadZmanim()
+        fun showName(name: String) {
+            locationText.text = name
+            prefs.edit().putString("zgo_last_name", name).apply()
+        }
+
+        if (typedName != null) {
+            showName(typedName)
         } else {
-            locationText.text = "Detecting..."
-            loadZmanim()
+            if (!samePlace) {
+                prefs.edit().remove("zgo_last_name").apply()
+                locationText.text = "Current location"
+            }
             Thread {
                 val name = reverseGeocode(lat, lng)
-                runOnUiThread { locationText.text = name }
+                runOnUiThread {
+                    // Ignore a late answer for an older position, and don't replace a
+                    // good name with bare coordinates when there is no internet.
+                    val coordinatesOnly = name == "%.3f, %.3f".format(lat, lng)
+                    if (currentLat == lat && currentLng == lng && !(coordinatesOnly && samePlace)) showName(name)
+                }
             }.start()
         }
+        loadZmanim()
     }
 
     private fun reverseGeocode(lat: Double, lng: Double): String {
@@ -372,7 +401,10 @@ class MainActivity : AppCompatActivity() {
             .setView(input)
             .setPositiveButton("Search") { _, _ ->
                 val query = input.text.toString().trim()
-                if (query.isNotEmpty()) searchCity(query)
+                if (query.isNotEmpty()) {
+                    cancelSearch?.invoke()
+                    searchCity(query)
+                }
             }
             .setNegativeButton("Cancel", null)
             .show()
@@ -503,6 +535,7 @@ class MainActivity : AppCompatActivity() {
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         fun selectDate(d: Date) {
             selectedDate = d
+            followingToday = isSameDay(d, Date())
             loadZmanim()
             dialog.dismiss()
         }
@@ -656,6 +689,7 @@ class MainActivity : AppCompatActivity() {
 
         fun selectDate(d: Date) {
             selectedDate = d
+            followingToday = isSameDay(d, Date())
             loadZmanim()
             dialog.dismiss()
         }
@@ -749,11 +783,6 @@ class MainActivity : AppCompatActivity() {
         val lat = currentLat ?: return
         val lng = currentLng ?: return
 
-        getSharedPreferences("CapacitorStorage", 0).edit()
-            .putString("zgo_last_lat", lat.toString())
-            .putString("zgo_last_lng", lng.toString())
-            .apply()
-
         val dateFmt = SimpleDateFormat("EEE, MMM d, yyyy", Locale.US)
         dateText.text = dateFmt.format(selectedDate)
 
@@ -825,6 +854,7 @@ class MainActivity : AppCompatActivity() {
 
         adapter.updateItems(rows)
         if (focusFirstZman && rows.isNotEmpty()) {
+            recyclerView.scrollToPosition(0)
             OneShotPreDrawListener.add(recyclerView) {
                 focusFirstZman = false
                 recyclerView.layoutManager?.findViewByPosition(0)?.requestFocus()

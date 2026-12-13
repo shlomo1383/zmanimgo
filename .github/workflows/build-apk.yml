@@ -38,10 +38,13 @@ jobs:
         env:
           DEBUG_KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
         run: |
-          if [ -n "$DEBUG_KEYSTORE" ]; then
-            mkdir -p ~/.android
-            echo "$DEBUG_KEYSTORE" | base64 -d > ~/.android/debug.keystore
+          if [ -z "$DEBUG_KEYSTORE" ]; then
+            echo "::error::The DEBUG_KEYSTORE secret is missing, so this APK could not update the installed app."
+            exit 1
           fi
+          echo "$DEBUG_KEYSTORE" | base64 -d > "$RUNNER_TEMP/signing.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/signing.keystore" -storepass android -alias androiddebugkey
+          echo "DEBUG_KEYSTORE_FILE=$RUNNER_TEMP/signing.keystore" >> "$GITHUB_ENV"
 
       - name: Build debug APK
         working-directory: android

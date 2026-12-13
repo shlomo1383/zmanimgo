@@ -15,6 +15,14 @@ android {
              ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        debug {
+            // GitHub builds pass the permanent key in, so updates install over the old app.
+            if (System.getenv("DEBUG_KEYSTORE_FILE")) {
+                storeFile file(System.getenv("DEBUG_KEYSTORE_FILE"))
+            }
+        }
+    }
     buildTypes {
         debug {
             // Debuggable apps run noticeably slower on low-end phones.
