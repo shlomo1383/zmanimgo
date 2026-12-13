@@ -69,6 +69,7 @@ class ZmanimSelectionActivity : AppCompatActivity() {
         root.addView(header)
 
         val scroll = ScrollView(this)
+        scroll.isFocusable = false
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(10), dp(8), dp(10), dp(10))
@@ -118,6 +119,11 @@ class ZmanimSelectionActivity : AppCompatActivity() {
                 settings = settings.copy(mainScreenZmanim = updated)
                 SettingsManager.save(this, settings)
             }
+            row.setOnFocusChangeListener { view, focused ->
+                if (focused) scroll.post {
+                    scroll.smoothScrollTo(0, card.top + view.top + view.height / 2 - scroll.height / 2)
+                }
+            }
             row.addView(label)
             row.addView(checkDot)
             card.addView(row)
@@ -127,5 +133,6 @@ class ZmanimSelectionActivity : AppCompatActivity() {
         scroll.addView(content)
         root.addView(scroll)
         setContentView(root)
+        card.post { card.getChildAt(0)?.requestFocus() }
     }
 }

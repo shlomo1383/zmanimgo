@@ -15,6 +15,7 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         Log.d(TAG, "onReceive fired, action=" + intent.getAction());
         if (!Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) return;
+        ShabbosReminder.scheduleNext(context);
 
         SharedPreferences prefs = context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
         String raw = prefs.getString("zmanim_settings", null);

@@ -16,10 +16,6 @@ import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.annotation.Nullable;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -81,7 +77,8 @@ public class ZmanimNotificationService extends Service {
             } catch (Exception e) {
                 Log.e(TAG, "refreshNotification threw: " + e.getMessage(), e);
             } finally {
-                scheduleNextAlarm();
+                SharedPreferences saved = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                if (forceEnabled || readBoolSetting(saved, "nextZmanNotification")) scheduleNextAlarm();
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                     stopForeground(Service.STOP_FOREGROUND_DETACH);
                 } else {
@@ -149,7 +146,7 @@ public class ZmanimNotificationService extends Service {
         }
 
         try {
-            java.util.Map<String, Date> todayTimes = fetchZmanimAsDates(lat, lng, new Date());
+            java.util.Map<String, Date> todayTimes = calculateZmanim(lat, lng, new Date());
             String[] zmanKeys = readZmanKeys(prefs);
             Result result = findSoonest(todayTimes, new Date(), zmanKeys);
 
@@ -157,7 +154,7 @@ public class ZmanimNotificationService extends Service {
             if (result == null) {
                 Calendar cal = Calendar.getInstance();
                 cal.add(Calendar.DATE, 1);
-                java.util.Map<String, Date> tomorrowTimes = fetchZmanimAsDates(lat, lng, cal.getTime());
+                java.util.Map<String, Date> tomorrowTimes = calculateZmanim(lat, lng, cal.getTime());
                 result = findSoonest(tomorrowTimes, new Date(), zmanKeys);
                 prefix = "Tomorrow: ";
             }
@@ -169,7 +166,7 @@ public class ZmanimNotificationService extends Service {
                 Log.w(TAG, "No soonest zman found");
             }
         } catch (Exception e) {
-            Log.e(TAG, "fetch/post failed: " + e.getMessage(), e);
+            Log.e(TAG, "calculate/post failed: " + e.getMessage(), e);
         }
     }
 
@@ -199,31 +196,7 @@ public class ZmanimNotificationService extends Service {
         return new Result(label, soonest);
     }
 
-    private JSONObject fetchZmanim(double lat, double lng, Date date) throws Exception {
-        SimpleDateFormat dateFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-        String dateStr = dateFmt.format(date);
-        String tzid = java.net.URLEncoder.encode(java.util.TimeZone.getDefault().getID(), "UTF-8");
-        String urlStr = "https://www.hebcal.com/zmanim?cfg=json&latitude=" + lat
-            + "&longitude=" + lng + "&date=" + dateStr + "&b=18&M=on&tzid=" + tzid;
-
-        URL url = new URL(urlStr);
-        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-        conn.setConnectTimeout(10000);
-        conn.setReadTimeout(10000);
-        conn.setRequestMethod("GET");
-
-        BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-        StringBuilder sb = new StringBuilder();
-        String line;
-        while ((line = reader.readLine()) != null) sb.append(line);
-        reader.close();
-        conn.disconnect();
-
-        JSONObject root = new JSONObject(sb.toString());
-        return root.getJSONObject("times");
-    }
-
-    private java.util.Map<String, Date> fetchZmanimAsDates(double lat, double lng, Date date) throws Exception {
+    private java.util.Map<String, Date> calculateZmanim(double lat, double lng, Date date) throws Exception {
         java.util.Map<String, Date> raw = ZmanimCalculator.INSTANCE.calculate(lat, lng, date, java.util.TimeZone.getDefault());
         java.util.Map<String, Date> result = new java.util.HashMap<>();
         for (java.util.Map.Entry<String, Date> entry : raw.entrySet()) {
@@ -271,11 +244,7 @@ public class ZmanimNotificationService extends Service {
         long intervalMs = 30 * 60 * 1000L;
         long triggerAt = SystemClock.elapsedRealtime() + intervalMs;
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pendingIntent);
-        } else {
-            am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pendingIntent);
-        }
+        Alarms.set(am, AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pendingIntent);
         Log.d(TAG, "Next alarm scheduled in 30 min");
     }
 

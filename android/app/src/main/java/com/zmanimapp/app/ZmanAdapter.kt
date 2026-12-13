@@ -1,5 +1,8 @@
 package com.zmanimapp.app
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -45,6 +48,7 @@ class ZmanAdapter(
         val nextBadge: TextView = view.findViewById(R.id.nextBadge)
         val timeInfo: TextView = view.findViewById(R.id.timeInfoText)
         val row: View = view
+        var animator: ValueAnimator? = null
     }
 
     fun updateItems(newItems: List<ZmanRowItem>) {
@@ -88,7 +92,10 @@ class ZmanAdapter(
             holder.time.setTypeface(null, android.graphics.Typeface.NORMAL)
         }
 
-        if (expandedLabels.contains(item.label)) {
+        holder.animator?.cancel()
+        holder.animator = null
+        holder.timeInfo.layoutParams = holder.timeInfo.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+        if (item.label in expandedLabels) {
             holder.timeInfo.text = timeInfoString(item)
             holder.timeInfo.visibility = View.VISIBLE
         } else {
@@ -96,12 +103,52 @@ class ZmanAdapter(
         }
 
         holder.row.setOnClickListener {
-            if (expandedLabels.contains(item.label)) {
-                expandedLabels.remove(item.label)
-            } else {
-                expandedLabels.add(item.label)
+            val open = item.label !in expandedLabels
+            if (open) expandedLabels.add(item.label) else expandedLabels.remove(item.label)
+            slide(holder, item, open)
+        }
+        holder.row.setOnFocusChangeListener { view, focused -> if (focused) center(view) }
+    }
+
+    /** Scrolls so the given row sits in the middle of the list (as far as the ends allow). */
+    private fun center(row: View) {
+        row.post {
+            val list = row.parent as? RecyclerView ?: return@post
+            list.smoothScrollBy(0, row.top + row.height / 2 - list.height / 2)
+        }
+    }
+
+    private fun slide(holder: ViewHolder, item: ZmanRowItem, open: Boolean) {
+        val info = holder.timeInfo
+        val from = if (info.visibility == View.VISIBLE) info.height else 0
+        holder.animator?.cancel()
+        if (open) info.text = timeInfoString(item)
+
+        info.layoutParams = info.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+        info.measure(
+            View.MeasureSpec.makeMeasureSpec(holder.row.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        val to = if (open) info.measuredHeight else 0
+        info.layoutParams = info.layoutParams.apply { height = from }
+        info.visibility = View.VISIBLE
+
+        holder.animator = ValueAnimator.ofInt(from, to).apply {
+            duration = 200
+            addUpdateListener { step ->
+                info.layoutParams = info.layoutParams.apply { height = step.animatedValue as Int }
             }
-            notifyItemChanged(position)
+            addListener(object : AnimatorListenerAdapter() {
+                private var cancelled = false
+                override fun onAnimationCancel(animation: Animator) { cancelled = true }
+                override fun onAnimationEnd(animation: Animator) {
+                    if (cancelled) return
+                    if (!open) info.visibility = View.GONE
+                    info.layoutParams = info.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+                    if (holder.row.isFocused) center(holder.row)
+                }
+            })
+            start()
         }
     }
 

@@ -5,7 +5,6 @@ import android.animation.ObjectAnimator
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.location.Geocoder
 import android.location.Location
@@ -137,12 +136,11 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.dateRow).setOnClickListener {
             val pressed = SystemClock.uptimeMillis()
-            val prepared = readyDatePicker
-            val dialog = prepared ?: buildDatePicker()
-            readyDatePicker = null
-            dialog.show()
-            dialog.window?.decorView?.post {
-                Log.d("ZmanimPerf", "calendar opened in ${SystemClock.uptimeMillis() - pressed} ms, prebuilt=${prepared != null}")
+            val prebuilt = datePopup != null && datePopupKey == currentDatePopupKey()
+            if (!prebuilt) buildDatePopup()
+            datePopup?.show()
+            window.decorView.post {
+                Log.d("ZmanimPerf", "calendar opened in ${SystemClock.uptimeMillis() - pressed} ms, prebuilt=$prebuilt")
             }
         }
 
@@ -150,20 +148,33 @@ class MainActivity : AppCompatActivity() {
     }
 
     // The calendar is built ahead of time so it opens as soon as the date is pressed.
-    private var readyDatePicker: AlertDialog? = null
-    private val prepareDatePicker = Runnable { readyDatePicker = buildDatePicker() }
-
-    private fun scheduleDatePickerBuild() {
-        readyDatePicker = null
-        recyclerView.removeCallbacks(prepareDatePicker)
-        recyclerView.post(prepareDatePicker)
+    private var datePopup: DatePopup? = null
+    private var datePopupKey = ""
+    private val prepareDatePopup = Runnable {
+        if (datePopup?.isShowing != true && datePopupKey != currentDatePopupKey()) buildDatePopup()
     }
 
-    private fun buildDatePicker(): AlertDialog {
-        val dialog = if (SettingsManager.load(this).useHebrewCalendar) buildHebrewDatePicker() else buildCustomDatePicker()
-        dialog.window?.setWindowAnimations(0)
-        dialog.setOnDismissListener { scheduleDatePickerBuild() }
-        return dialog
+    /** Changes whenever the calendar would look different. */
+    private fun currentDatePopupKey(): String {
+        val day = SimpleDateFormat("yyyyMMdd", Locale.US)
+        return "${day.format(selectedDate)} ${day.format(Date())} ${SettingsManager.load(this).useHebrewCalendar}"
+    }
+
+    private fun scheduleDatePopupBuild() {
+        recyclerView.removeCallbacks(prepareDatePopup)
+        recyclerView.post(prepareDatePopup)
+    }
+
+    private fun buildDatePopup() {
+        datePopup?.remove()
+        datePopupKey = currentDatePopupKey()
+        val popup = if (SettingsManager.load(this).useHebrewCalendar) buildHebrewDatePicker() else buildCustomDatePicker()
+        // Rebuild after closing, in case another month was being viewed.
+        popup.onClosed = {
+            datePopupKey = ""
+            scheduleDatePopupBuild()
+        }
+        datePopup = popup
     }
 
     override fun onResume() {
@@ -173,6 +184,7 @@ class MainActivity : AppCompatActivity() {
             loadZmanim()
         }
         ticker.post(tick)
+        ShabbosReminder.scheduleNext(this)
     }
 
     override fun onPause() {
@@ -482,7 +494,7 @@ class MainActivity : AppCompatActivity() {
         return fl
     }
 
-    private fun buildHebrewDatePicker(): AlertDialog {
+    private fun buildHebrewDatePicker(): DatePopup {
         val jFormatter = com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter().apply { isHebrewFormat = true }
         val viewJewish = com.kosherjava.zmanim.hebrewcalendar.JewishDate()
         val selCal = Calendar.getInstance()
@@ -492,7 +504,7 @@ class MainActivity : AppCompatActivity() {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.background = roundRect(color(R.color.zg_card), 16)
-        root.setPadding(dp(14), dp(14), dp(14), dp(14))
+        root.setPadding(dp(10), dp(8), dp(10), dp(8))
         val titleText = TextView(this).apply {
             text = "Select Date"
             textSize = 14f
@@ -531,8 +543,7 @@ class MainActivity : AppCompatActivity() {
         gridContainer.orientation = LinearLayout.VERTICAL
         root.addView(gridContainer)
 
-        val dialog = AlertDialog.Builder(this).setView(root).create()
-        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        val dialog = DatePopup(this, root)
         fun selectDate(d: Date) {
             selectedDate = d
             followingToday = isSameDay(d, Date())
@@ -567,8 +578,7 @@ class MainActivity : AppCompatActivity() {
             val weeksNeeded = ceil((firstDayOfWeek + daysInMonth) / 7.0).toInt()
             val cursor = com.kosherjava.zmanim.hebrewcalendar.JewishDate()
             cursor.setJewishDate(monthCopy.jewishYear, monthCopy.jewishMonth, 1)
-            cursor.back()
-            for (i in 0 until firstDayOfWeek - 1) cursor.back()
+            repeat(firstDayOfWeek) { cursor.back() }
             val today = Date()
             var monthStarted = false
             for (week in 0 until weeksNeeded) {
@@ -587,7 +597,7 @@ class MainActivity : AppCompatActivity() {
                         text = if (isTrailing) "" else jFormatter.formatHebrewNumber(dayNum)
                         textSize = 11f
                         gravity = Gravity.CENTER
-                        layoutParams = LinearLayout.LayoutParams(0, dp(30), 1f)
+                        layoutParams = LinearLayout.LayoutParams(0, dp(28), 1f)
                         isClickable = inMonth
                         isFocusable = inMonth
                         foreground = if (inMonth) ContextCompat.getDrawable(this@MainActivity, R.drawable.focus_outline_circle) else null
@@ -609,6 +619,7 @@ class MainActivity : AppCompatActivity() {
                                 setTextColor(color(R.color.zg_foreground))
                             }
                         }
+                        if (isSelected) tag = "selected"
                         setOnClickListener { selectDate(dayDate) }
                     }
                     weekRow.addView(cell)
@@ -632,7 +643,7 @@ class MainActivity : AppCompatActivity() {
         return dialog
     }
 
-    private fun buildCustomDatePicker(): AlertDialog {
+    private fun buildCustomDatePicker(): DatePopup {
         val viewMonth = Calendar.getInstance()
         viewMonth.time = selectedDate
         viewMonth.set(Calendar.DAY_OF_MONTH, 1)
@@ -640,7 +651,7 @@ class MainActivity : AppCompatActivity() {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.background = roundRect(color(R.color.zg_card), 16)
-        root.setPadding(dp(14), dp(14), dp(14), dp(14))
+        root.setPadding(dp(10), dp(8), dp(10), dp(8))
 
         val titleText = TextView(this).apply {
             text = "Select Date"
@@ -684,8 +695,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(gridContainer)
 
 
-        val dialog = AlertDialog.Builder(this).setView(root).create()
-        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        val dialog = DatePopup(this, root)
 
         fun selectDate(d: Date) {
             selectedDate = d
@@ -735,7 +745,7 @@ class MainActivity : AppCompatActivity() {
                         text = if (!inMonth && gridCal.get(Calendar.MONTH) != (viewMonth.get(Calendar.MONTH) - 1 + 12) % 12) "" else dayNum.toString()
                         textSize = 11f
                         gravity = Gravity.CENTER
-                        layoutParams = LinearLayout.LayoutParams(0, dp(30), 1f)
+                        layoutParams = LinearLayout.LayoutParams(0, dp(28), 1f)
                         isClickable = inMonth
                         isFocusable = inMonth
                         foreground = if (inMonth) ContextCompat.getDrawable(this@MainActivity, R.drawable.focus_outline_circle) else null
@@ -757,6 +767,7 @@ class MainActivity : AppCompatActivity() {
                                 setTextColor(color(R.color.zg_foreground))
                             }
                         }
+                        if (isSelected) tag = "selected"
                         setOnClickListener { selectDate(dayDate) }
                     }
                     weekRow.addView(cell)
@@ -860,7 +871,7 @@ class MainActivity : AppCompatActivity() {
                 recyclerView.layoutManager?.findViewByPosition(0)?.requestFocus()
             }
         }
-        scheduleDatePickerBuild()
+        scheduleDatePopupBuild()
     }
 
     private fun isSameDay(a: Date, b: Date): Boolean {

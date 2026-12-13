@@ -38,13 +38,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="6dp"
-            android:paddingStart="5dp"
-            android:paddingEnd="5dp"
-            android:background="@drawable/bg_next_badge"
-            android:text="NEXT"
-            android:textSize="9sp"
-            android:textStyle="bold"
-            android:textColor="@color/zg_white"
+            android:text="Next"
+            android:textSize="10sp"
+            android:textColor="@color/zg_next_text"
             android:visibility="gone" />
         <TextView
             android:id="@+id/zmanTime"

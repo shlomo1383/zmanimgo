@@ -16,7 +16,6 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,6 +38,11 @@ class SettingsActivity : AppCompatActivity() {
                 SettingsManager.save(this, settings)
                 Toast.makeText(this, "Notification permission is needed for this feature", Toast.LENGTH_LONG).show()
             }
+        }
+
+    private val shabbosPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (!granted) Toast.makeText(this, "Allow notifications, or the reminder can't show", Toast.LENGTH_LONG).show()
         }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
@@ -70,7 +74,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun customToggle(initialChecked: Boolean, onChange: (Boolean) -> Unit): FrameLayout {
         val track = FrameLayout(this)
-        track.layoutParams = LinearLayout.LayoutParams(dp(38), dp(22))
+        track.layoutParams = LinearLayout.LayoutParams(dp(40), dp(23))
         track.isClickable = true
         track.isFocusable = true
         track.foreground = ContextCompat.getDrawable(this, R.drawable.focus_outline)
@@ -81,8 +85,8 @@ class SettingsActivity : AppCompatActivity() {
 
         var checked = initialChecked
 
-        val trackWidthPx = dp(38)
-        val thumbWidthPx = dp(16)
+        val trackWidthPx = dp(40)
+        val thumbWidthPx = dp(17)
         val marginPx = dp(3)
         fun render() {
             track.background = roundRect(
@@ -122,7 +126,7 @@ class SettingsActivity : AppCompatActivity() {
         header.orientation = LinearLayout.HORIZONTAL
         header.gravity = Gravity.CENTER_VERTICAL
         header.background = ContextCompat.getDrawable(this, R.drawable.bg_header_gradient)
-        header.setPadding(dp(12), dp(4), dp(12), dp(4))
+        header.setPadding(dp(12), dp(6), dp(12), dp(6))
         val backBtn = iconView(R.drawable.ic_chevron_left, 20, color(R.color.zg_white)).apply {
             layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(10) }
             isClickable = true
@@ -133,7 +137,7 @@ class SettingsActivity : AppCompatActivity() {
         val title = TextView(this).apply {
             text = "Settings"
             setTextColor(color(R.color.zg_white))
-            textSize = 14f
+            textSize = 15f
             setTypeface(typeface, Typeface.BOLD)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
@@ -141,17 +145,16 @@ class SettingsActivity : AppCompatActivity() {
         header.addView(title)
         root.addView(header)
 
-        val scroll = ScrollView(this)
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
-        content.setPadding(dp(8), dp(2), dp(8), dp(6))
+        content.setPadding(dp(8), dp(2), dp(8), dp(4))
 
         content.addView(sectionHeader("Zmanim"))
         val zmanimNavRow = LinearLayout(this)
         zmanimNavRow.orientation = LinearLayout.HORIZONTAL
         zmanimNavRow.gravity = Gravity.CENTER_VERTICAL
         zmanimNavRow.background = roundRect(color(R.color.zg_card), 12, color(R.color.zg_border), 1)
-        zmanimNavRow.setPadding(dp(8), dp(4), dp(8), dp(4))
+        zmanimNavRow.setPadding(dp(8), dp(6), dp(8), dp(6))
         zmanimNavRow.isClickable = true
         zmanimNavRow.isFocusable = true
         zmanimNavRow.foreground = ContextCompat.getDrawable(this, R.drawable.focus_outline)
@@ -161,12 +164,12 @@ class SettingsActivity : AppCompatActivity() {
         zmanimNavTextCol.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         zmanimNavTextCol.addView(TextView(this).apply {
             text = "Displayed Zmanim"
-            textSize = 11f
+            textSize = 12f
             setTextColor(color(R.color.zg_foreground))
         })
         zmanimCountLabel = TextView(this).apply {
             text = "${settings.mainScreenZmanim.size} selected"
-            textSize = 9.5f
+            textSize = 10.5f
             setTextColor(color(R.color.zg_muted_foreground))
             setPadding(0, dp(1), 0, 0)
         }
@@ -190,7 +193,7 @@ class SettingsActivity : AppCompatActivity() {
             SettingsManager.save(this, settings)
         }
         hebrewCalRow.background = roundRect(color(R.color.zg_card), 12, color(R.color.zg_border), 1)
-        hebrewCalRow.setPadding(dp(8), dp(4), dp(8), dp(4))
+        hebrewCalRow.setPadding(dp(8), dp(6), dp(8), dp(6))
         hebrewCalRow.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) }
         content.addView(hebrewCalRow)
 
@@ -235,15 +238,24 @@ class SettingsActivity : AppCompatActivity() {
         ) { checked ->
             settings = settings.copy(shabbatReminderMinutes = if (checked) 18 else 0)
             SettingsManager.save(this, settings)
-            if (checked) ShabbosReminderService.scheduleNext(this) else ShabbosReminderService.cancel(this)
+            if (checked) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    shabbosPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                ShabbosReminder.scheduleNext(this)
+            } else {
+                ShabbosReminder.cancel(this)
+            }
         }
         notifCard.addView(shabbosRow)
 
         content.addView(notifCard)
 
-        scroll.addView(content)
-        root.addView(scroll)
+        root.addView(content)
         setContentView(root)
+        zmanimNavRow.post { zmanimNavRow.requestFocus() }
     }
 
     override fun onResume() {
@@ -255,7 +267,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun sectionHeader(text: String): TextView {
         return TextView(this).apply {
             this.text = text
-            textSize = 10f
+            textSize = 11f
             setTextColor(color(R.color.zg_muted_foreground))
             setTypeface(typeface, Typeface.BOLD)
             letterSpacing = 0.05f
@@ -267,19 +279,19 @@ class SettingsActivity : AppCompatActivity() {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(8), dp(4), dp(6), dp(4))
+        row.setPadding(dp(8), dp(6), dp(6), dp(6))
 
         val textCol = LinearLayout(this)
         textCol.orientation = LinearLayout.VERTICAL
         textCol.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         textCol.addView(TextView(this).apply {
             text = title
-            textSize = 11f
+            textSize = 12f
             setTextColor(color(R.color.zg_foreground))
         })
         textCol.addView(TextView(this).apply {
             text = subtitle
-            textSize = 9.5f
+            textSize = 10.5f
             setTextColor(color(R.color.zg_muted_foreground))
             setPadding(0, dp(1), 0, 0)
         })
