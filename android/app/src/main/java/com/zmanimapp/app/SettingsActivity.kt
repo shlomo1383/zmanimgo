@@ -70,7 +70,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun customToggle(initialChecked: Boolean, onChange: (Boolean) -> Unit): FrameLayout {
         val track = FrameLayout(this)
-        track.layoutParams = LinearLayout.LayoutParams(dp(44), dp(24))
+        track.layoutParams = LinearLayout.LayoutParams(dp(38), dp(22))
         track.isClickable = true
         track.isFocusable = true
         track.foreground = ContextCompat.getDrawable(this, R.drawable.focus_outline)
@@ -81,8 +81,8 @@ class SettingsActivity : AppCompatActivity() {
 
         var checked = initialChecked
 
-        val trackWidthPx = dp(44)
-        val thumbWidthPx = dp(18)
+        val trackWidthPx = dp(38)
+        val thumbWidthPx = dp(16)
         val marginPx = dp(3)
         fun render() {
             track.background = roundRect(
@@ -122,7 +122,7 @@ class SettingsActivity : AppCompatActivity() {
         header.orientation = LinearLayout.HORIZONTAL
         header.gravity = Gravity.CENTER_VERTICAL
         header.background = ContextCompat.getDrawable(this, R.drawable.bg_header_gradient)
-        header.setPadding(dp(12), dp(8), dp(12), dp(8))
+        header.setPadding(dp(12), dp(4), dp(12), dp(4))
         val backBtn = iconView(R.drawable.ic_chevron_left, 20, color(R.color.zg_white)).apply {
             layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(10) }
             isClickable = true
@@ -144,14 +144,14 @@ class SettingsActivity : AppCompatActivity() {
         val scroll = ScrollView(this)
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
-        content.setPadding(dp(10), dp(8), dp(10), dp(10))
+        content.setPadding(dp(8), dp(2), dp(8), dp(6))
 
         content.addView(sectionHeader("Zmanim"))
         val zmanimNavRow = LinearLayout(this)
         zmanimNavRow.orientation = LinearLayout.HORIZONTAL
         zmanimNavRow.gravity = Gravity.CENTER_VERTICAL
         zmanimNavRow.background = roundRect(color(R.color.zg_card), 12, color(R.color.zg_border), 1)
-        zmanimNavRow.setPadding(dp(8), dp(8), dp(8), dp(8))
+        zmanimNavRow.setPadding(dp(8), dp(4), dp(8), dp(4))
         zmanimNavRow.isClickable = true
         zmanimNavRow.isFocusable = true
         zmanimNavRow.foreground = ContextCompat.getDrawable(this, R.drawable.focus_outline)
@@ -161,12 +161,12 @@ class SettingsActivity : AppCompatActivity() {
         zmanimNavTextCol.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         zmanimNavTextCol.addView(TextView(this).apply {
             text = "Displayed Zmanim"
-            textSize = 12f
+            textSize = 11f
             setTextColor(color(R.color.zg_foreground))
         })
         zmanimCountLabel = TextView(this).apply {
             text = "${settings.mainScreenZmanim.size} selected"
-            textSize = 10f
+            textSize = 9.5f
             setTextColor(color(R.color.zg_muted_foreground))
             setPadding(0, dp(1), 0, 0)
         }
@@ -190,7 +190,8 @@ class SettingsActivity : AppCompatActivity() {
             SettingsManager.save(this, settings)
         }
         hebrewCalRow.background = roundRect(color(R.color.zg_card), 12, color(R.color.zg_border), 1)
-        hebrewCalRow.setPadding(dp(8), dp(8), dp(8), dp(8))
+        hebrewCalRow.setPadding(dp(8), dp(4), dp(8), dp(4))
+        hebrewCalRow.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) }
         content.addView(hebrewCalRow)
 
         content.addView(sectionHeader("Notifications"))
@@ -229,7 +230,7 @@ class SettingsActivity : AppCompatActivity() {
 
         val shabbosRow = settingsSwitchRow(
             "Shabbos Reminder",
-            "18 minutes before candle lighting",
+            "18 minutes before Shabbos starts",
             settings.shabbatReminderMinutes == 18
         ) { checked ->
             settings = settings.copy(shabbatReminderMinutes = if (checked) 18 else 0)
@@ -254,11 +255,11 @@ class SettingsActivity : AppCompatActivity() {
     private fun sectionHeader(text: String): TextView {
         return TextView(this).apply {
             this.text = text
-            textSize = 11f
+            textSize = 10f
             setTextColor(color(R.color.zg_muted_foreground))
             setTypeface(typeface, Typeface.BOLD)
             letterSpacing = 0.05f
-            setPadding(dp(4), dp(8), 0, dp(5))
+            setPadding(dp(4), dp(4), 0, dp(2))
         }
     }
 
@@ -266,19 +267,19 @@ class SettingsActivity : AppCompatActivity() {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(6), dp(6), dp(6), dp(6))
+        row.setPadding(dp(8), dp(4), dp(6), dp(4))
 
         val textCol = LinearLayout(this)
         textCol.orientation = LinearLayout.VERTICAL
         textCol.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         textCol.addView(TextView(this).apply {
             text = title
-            textSize = 12f
+            textSize = 11f
             setTextColor(color(R.color.zg_foreground))
         })
         textCol.addView(TextView(this).apply {
             text = subtitle
-            textSize = 10f
+            textSize = 9.5f
             setTextColor(color(R.color.zg_muted_foreground))
             setPadding(0, dp(1), 0, 0)
         })

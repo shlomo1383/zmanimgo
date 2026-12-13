@@ -9,10 +9,13 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.location.Geocoder
 import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.Looper
+import android.os.SystemClock
 import android.text.InputType
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -28,6 +31,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.OneShotPreDrawListener
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import org.json.JSONObject
@@ -59,10 +63,27 @@ class MainActivity : AppCompatActivity() {
     private var currentLng: Double? = null
     private var selectedDate: Date = Date()
 
+    private var refreshAfterPermission = false
+    private var focusFirstZman = true
+
     private val locationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) detectLocation() else useFallbackLocation()
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+            val granted = results.values.any { it }
+            when {
+                granted && refreshAfterPermission -> handleReload()
+                granted -> detectLocation()
+                else -> {
+                    if (refreshAfterPermission) toast("Location permission is off. Allow it in the phone's app settings.")
+                    if (currentLat == null) useFallbackLocation()
+                }
+            }
+            refreshAfterPermission = false
         }
+
+    private val locationPermissions =
+        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
     private fun color(res: Int): Int = ContextCompat.getColor(this, res)
@@ -108,9 +129,14 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         findViewById<View>(R.id.dateRow).setOnClickListener {
-            val dialog = readyDatePicker ?: buildDatePicker()
+            val pressed = SystemClock.uptimeMillis()
+            val prepared = readyDatePicker
+            val dialog = prepared ?: buildDatePicker()
             readyDatePicker = null
             dialog.show()
+            dialog.window?.decorView?.post {
+                Log.d("ZmanimPerf", "calendar opened in ${SystemClock.uptimeMillis() - pressed} ms, prebuilt=${prepared != null}")
+            }
         }
 
         requestLocationOrFallback()
@@ -135,6 +161,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        focusFirstZman = true
         if (currentLat != null && currentLng != null) {
             loadZmanim()
         }
@@ -147,7 +174,7 @@ class MainActivity : AppCompatActivity() {
         if (fineGranted || coarseGranted) {
             detectLocation()
         } else {
-            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            locationPermissionLauncher.launch(locationPermissions)
         }
     }
 
@@ -188,8 +215,51 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleReload() {
         selectedDate = Date()
+        loadZmanim()
+
+        val fineGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fineGranted && !coarseGranted) {
+            refreshAfterPermission = true
+            locationPermissionLauncher.launch(locationPermissions)
+            return
+        }
+
+        val lm = getSystemService(LOCATION_SERVICE) as LocationManager
+        val wanted = if (fineGranted) {
+            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        } else {
+            listOf(LocationManager.NETWORK_PROVIDER)
+        }
+        val providers = wanted.filter { it in lm.allProviders && lm.isProviderEnabled(it) }
+        if (providers.isEmpty()) {
+            toast("Location is turned off on this phone.")
+            return
+        }
+
         val refreshIcon = findViewById<ImageView>(R.id.refreshIcon)
         val refreshBox = findViewById<View>(R.id.refreshButtonBox)
+        val previousName = locationText.text
+        val handler = android.os.Handler(Looper.getMainLooper())
+        var done = false
+        var listener: LocationListener? = null
+
+        fun finish(found: Location?) {
+            if (done) return
+            done = true
+            listener?.let { lm.removeUpdates(it) }
+            spinAnimator?.cancel()
+            spinAnimator = null
+            refreshIcon.rotation = 0f
+            refreshBox.isEnabled = true
+            if (found != null) {
+                onLocationResolved(found.latitude, found.longitude)
+                toast("Location updated")
+            } else {
+                locationText.text = previousName
+                toast("Couldn't find your location. Try near a window.")
+            }
+        }
 
         spinAnimator?.cancel()
         spinAnimator = ObjectAnimator.ofFloat(refreshIcon, "rotation", 0f, 360f).apply {
@@ -199,45 +269,31 @@ class MainActivity : AppCompatActivity() {
             start()
         }
         refreshBox.isEnabled = false
-
         locationText.text = "Detecting..."
-        val lm = getSystemService(LOCATION_SERVICE) as LocationManager
-        val fineGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val coarseGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-        fun finish() {
-            spinAnimator?.cancel()
-            spinAnimator = null
-            refreshIcon.rotation = 0f
-            refreshBox.isEnabled = true
+        // Every method is written out: older Android versions have no defaults for them.
+        val newListener = object : LocationListener {
+            override fun onLocationChanged(location: Location) = finish(location)
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) {}
+            @Deprecated("Deprecated in Java")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
         }
+        listener = newListener
 
-        if (!fineGranted && !coarseGranted) {
-            useFallbackLocation()
-            finish()
-            return
-        }
-
-        val provider = if (fineGranted) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
         try {
-            if (lm.isProviderEnabled(provider)) {
-                lm.requestSingleUpdate(provider, { loc ->
-                    onLocationResolved(loc.latitude, loc.longitude)
-                    finish()
-                }, Looper.getMainLooper())
-                android.os.Handler(Looper.getMainLooper()).postDelayed({
-                    if (!refreshBox.isEnabled) {
-                        detectLocation()
-                        finish()
-                    }
-                }, 6000)
-            } else {
-                detectLocation()
-                finish()
+            for (provider in providers) {
+                lm.requestLocationUpdates(provider, 0L, 0f, newListener, Looper.getMainLooper())
             }
+            handler.postDelayed({
+                // No fresh fix in time: fall back to the phone's last known position.
+                val last = try {
+                    providers.mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }
+                } catch (e: SecurityException) { null }
+                finish(last)
+            }, 10000)
         } catch (e: SecurityException) {
-            detectLocation()
-            finish()
+            finish(null)
         }
     }
 
@@ -768,6 +824,12 @@ class MainActivity : AppCompatActivity() {
             }
 
         adapter.updateItems(rows)
+        if (focusFirstZman && rows.isNotEmpty()) {
+            OneShotPreDrawListener.add(recyclerView) {
+                focusFirstZman = false
+                recyclerView.layoutManager?.findViewByPosition(0)?.requestFocus()
+            }
+        }
         scheduleDatePickerBuild()
     }
 

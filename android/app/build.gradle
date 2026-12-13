@@ -16,6 +16,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Debuggable apps run noticeably slower on low-end phones.
+            debuggable false
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
