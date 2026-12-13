@@ -114,6 +114,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         locationText = findViewById(R.id.locationText)
+        locationText.isSelected = true
         dateText = findViewById(R.id.dateText)
         hebrewDateText = findViewById(R.id.hebrewDateText)
         recyclerView = findViewById(R.id.zmanimRecyclerView)
@@ -185,6 +186,7 @@ class MainActivity : AppCompatActivity() {
         }
         ticker.post(tick)
         ShabbosReminder.scheduleNext(this)
+        NextZmanNotification.update(this)
     }
 
     override fun onPause() {
@@ -342,6 +344,7 @@ class MainActivity : AppCompatActivity() {
         fun showName(name: String) {
             locationText.text = name
             prefs.edit().putString("zgo_last_name", name).apply()
+            NextZmanNotification.update(this)
         }
 
         if (typedName != null) {
@@ -846,7 +849,8 @@ class MainActivity : AppCompatActivity() {
         val omerDay = hebrewInfo.omerDay
         if (omerDay != null) {
             omerBanner.visibility = View.VISIBLE
-            omerText.text = "${hebrewInfo.hebrewText}  \u2022  Today is $omerDay days to the Omer"
+            omerText.text = "Today is $omerDay days to the Omer  \u2022  ${hebrewInfo.hebrewText}"
+            omerText.isSelected = true
         } else {
             omerBanner.visibility = View.GONE
         }
@@ -862,6 +866,7 @@ class MainActivity : AppCompatActivity() {
                     isNext = config.key == soonestKey
                 )
             }
+            .sortedBy { it.rawTime }
 
         adapter.updateItems(rows)
         if (focusFirstZman && rows.isNotEmpty()) {

@@ -95,9 +95,10 @@
                 android:textColor="@color/zg_white"
                 android:textSize="12sp"
                 android:fontFamily="sans-serif-medium"
-                android:maxLines="1"
+                android:singleLine="true"
                 android:text="Detecting..."
-                android:ellipsize="end" />
+                android:ellipsize="marquee"
+                android:marqueeRepeatLimit="marquee_forever" />
         </LinearLayout>
 
         <LinearLayout
@@ -221,6 +222,7 @@
                 android:scrollHorizontally="true"
                 android:focusable="true"
                 android:focusableInTouchMode="true"
+                android:textDirection="ltr"
                 android:text="Sefiras HaOmer" />
         </LinearLayout>
 

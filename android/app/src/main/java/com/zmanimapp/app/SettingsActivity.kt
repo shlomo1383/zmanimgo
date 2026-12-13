@@ -1,9 +1,6 @@
 ﻿package com.zmanimapp.app
 
 import android.Manifest
-import android.app.AlarmManager
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Typeface
@@ -32,7 +29,7 @@ class SettingsActivity : AppCompatActivity() {
             if (granted) {
                 settings = settings.copy(nextZmanNotification = true)
                 SettingsManager.save(this, settings)
-                startNotificationService()
+                NextZmanNotification.update(this)
             } else {
                 settings = settings.copy(nextZmanNotification = false)
                 SettingsManager.save(this, settings)
@@ -215,12 +212,12 @@ class SettingsActivity : AppCompatActivity() {
                 } else {
                     settings = settings.copy(nextZmanNotification = true)
                     SettingsManager.save(this, settings)
-                    startNotificationService()
+                    NextZmanNotification.update(this)
                 }
             } else {
                 settings = settings.copy(nextZmanNotification = false)
                 SettingsManager.save(this, settings)
-                cancelNotificationService()
+                NextZmanNotification.cancel(this)
             }
         }
         notifCard.addView(nextZmanRow)
@@ -301,22 +298,5 @@ class SettingsActivity : AppCompatActivity() {
         row.addView(textCol)
         row.addView(toggle)
         return row
-    }
-
-    private fun startNotificationService() {
-        val intent = Intent(this, ZmanimNotificationService::class.java)
-        intent.putExtra("forceEnabled", true)
-        ContextCompat.startForegroundService(this, intent)
-    }
-    private fun cancelNotificationService() {
-        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        nm.cancel(9001)
-        nm.cancel(9002)
-        val am = getSystemService(ALARM_SERVICE) as AlarmManager
-        val intent = Intent(this, ZmanimAlarmReceiver::class.java)
-        var flags = PendingIntent.FLAG_UPDATE_CURRENT
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) flags = flags or PendingIntent.FLAG_IMMUTABLE
-        val pendingIntent = PendingIntent.getBroadcast(this, 0, intent, flags)
-        am.cancel(pendingIntent)
     }
 }

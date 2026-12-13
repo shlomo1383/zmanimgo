@@ -4,7 +4,9 @@ import android.graphics.Typeface
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -35,6 +37,25 @@ class ZmanimSelectionActivity : AppCompatActivity() {
             setColorFilter(tintColor)
             layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
         }
+    }
+
+    /** One line that scrolls sideways when it doesn't fit. */
+    private fun scrollingText(value: String, size: Float, colorRes: Int): TextView {
+        return TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color(colorRes))
+            setSingleLine(true)
+            ellipsize = TextUtils.TruncateAt.MARQUEE
+            marqueeRepeatLimit = -1
+            isSelected = true
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // So the status bar shows the newly picked zmanim right away.
+        NextZmanNotification.update(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,57 +103,67 @@ class ZmanimSelectionActivity : AppCompatActivity() {
         }
         content.addView(subtitle)
 
-        val card = LinearLayout(this)
-        card.orientation = LinearLayout.VERTICAL
-        card.background = roundRect(color(R.color.zg_card), 12, color(R.color.zg_border), 1)
-        card.setPadding(dp(4), dp(4), dp(4), dp(4))
+        var firstRow: View? = null
+        for ((group, zmanim) in ZmanimConfig.ALL_ZMANIM.groupBy { it.group }) {
+            content.addView(TextView(this).apply {
+                text = group
+                textSize = 11f
+                setTextColor(color(R.color.zg_primary))
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(4), dp(6), 0, dp(3))
+            })
 
-        for (z in ZmanimConfig.ALL_ZMANIM) {
-            val row = LinearLayout(this)
-            row.orientation = LinearLayout.HORIZONTAL
-            row.gravity = Gravity.CENTER_VERTICAL
-            row.setPadding(dp(8), dp(6), dp(8), dp(6))
-            row.isClickable = true
-            row.isFocusable = true
-            row.foreground = ContextCompat.getDrawable(this, R.drawable.focus_outline)
+            val card = LinearLayout(this)
+            card.orientation = LinearLayout.VERTICAL
+            card.background = roundRect(color(R.color.zg_card), 12, color(R.color.zg_border), 1)
+            card.setPadding(dp(3), dp(3), dp(3), dp(3))
 
-            val label = TextView(this).apply {
-                text = z.settingsLabel
-                textSize = 12f
-                setTextColor(color(R.color.zg_foreground))
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            }
+            for (z in zmanim) {
+                val row = LinearLayout(this)
+                row.orientation = LinearLayout.HORIZONTAL
+                row.gravity = Gravity.CENTER_VERTICAL
+                row.setPadding(dp(8), dp(4), dp(8), dp(4))
+                row.isClickable = true
+                row.isFocusable = true
+                row.foreground = ContextCompat.getDrawable(this, R.drawable.focus_outline)
 
-            val checked0 = settings.mainScreenZmanim.contains(z.key)
-            var checked = checked0
-            val checkDot = ImageView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
-                setImageResource(if (checked0) R.drawable.vd_toggle_on else R.drawable.vd_toggle_off)
-            }
+                val names = LinearLayout(this)
+                names.orientation = LinearLayout.VERTICAL
+                names.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    .apply { marginEnd = dp(8) }
+                names.addView(scrollingText(z.label, 12f, R.color.zg_foreground))
+                names.addView(scrollingText(z.note, 10f, R.color.zg_muted_foreground))
 
-            row.setOnClickListener {
-                checked = !checked
-                val nowChecked = checked
-                checkDot.setImageResource(if (nowChecked) R.drawable.avd_toggle_to_on else R.drawable.avd_toggle_to_off)
-                (checkDot.drawable as? Animatable)?.start()
-                val updated = if (nowChecked) settings.mainScreenZmanim + z.key else settings.mainScreenZmanim - z.key
-                settings = settings.copy(mainScreenZmanim = updated)
-                SettingsManager.save(this, settings)
-            }
-            row.setOnFocusChangeListener { view, focused ->
-                if (focused) scroll.post {
-                    scroll.smoothScrollTo(0, card.top + view.top + view.height / 2 - scroll.height / 2)
+                var checked = settings.mainScreenZmanim.contains(z.key)
+                val checkDot = ImageView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
+                    setImageResource(if (checked) R.drawable.vd_toggle_on else R.drawable.vd_toggle_off)
                 }
+
+                row.setOnClickListener {
+                    checked = !checked
+                    checkDot.setImageResource(if (checked) R.drawable.avd_toggle_to_on else R.drawable.avd_toggle_to_off)
+                    (checkDot.drawable as? Animatable)?.start()
+                    val updated = if (checked) settings.mainScreenZmanim + z.key else settings.mainScreenZmanim - z.key
+                    settings = settings.copy(mainScreenZmanim = updated)
+                    SettingsManager.save(this, settings)
+                }
+                row.setOnFocusChangeListener { view, focused ->
+                    if (focused) scroll.post {
+                        scroll.smoothScrollTo(0, card.top + view.top + view.height / 2 - scroll.height / 2)
+                    }
+                }
+                row.addView(names)
+                row.addView(checkDot)
+                card.addView(row)
+                if (firstRow == null) firstRow = row
             }
-            row.addView(label)
-            row.addView(checkDot)
-            card.addView(row)
+            content.addView(card)
         }
-        content.addView(card)
 
         scroll.addView(content)
         root.addView(scroll)
         setContentView(root)
-        card.post { card.getChildAt(0)?.requestFocus() }
+        content.post { firstRow?.requestFocus() }
     }
 }

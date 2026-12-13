@@ -31,17 +31,9 @@
             android:paddingEnd="8dp"
             android:textSize="12sp"
             android:textColor="@color/zg_foreground"
-            android:ellipsize="end"
-            android:maxLines="1" />
-        <TextView
-            android:id="@+id/nextBadge"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="6dp"
-            android:text="Next"
-            android:textSize="10sp"
-            android:textColor="@color/zg_next_text"
-            android:visibility="gone" />
+            android:ellipsize="marquee"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:singleLine="true" />
         <TextView
             android:id="@+id/zmanTime"
             android:layout_width="wrap_content"
@@ -51,18 +43,32 @@
             android:textColor="@color/zg_primary"
             android:fontFeatureSettings="tnum" />
     </LinearLayout>
-    <!-- Toggled by tapping the row (ZmanAdapter) - shows "Xh Ym left" / "Xh Ym ago" -->
-    <TextView
-        android:id="@+id/timeInfoText"
+    <!-- "Up next" shows on the next zman; tapping any row shows the time left or past -->
+    <LinearLayout
+        android:id="@+id/detailLine"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="end"
+        android:orientation="horizontal"
         android:paddingStart="10dp"
         android:paddingEnd="10dp"
-        android:paddingBottom="6dp"
-        android:textSize="11sp"
-        android:textColor="@color/zg_muted_foreground"
-        android:visibility="gone" />
+        android:paddingBottom="5dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/nextBadge"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Up next"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:textColor="@color/zg_next_text" />
+        <TextView
+            android:id="@+id/timeInfoText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="11sp"
+            android:textColor="@color/zg_muted_foreground" />
+    </LinearLayout>
     <View
         android:id="@+id/divider"
         android:layout_width="match_parent"

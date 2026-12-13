@@ -47,6 +47,8 @@ class ZmanAdapter(
         val time: TextView = view.findViewById(R.id.zmanTime)
         val nextBadge: TextView = view.findViewById(R.id.nextBadge)
         val timeInfo: TextView = view.findViewById(R.id.timeInfoText)
+        val detail: View = view.findViewById(R.id.detailLine)
+        val divider: View = view.findViewById(R.id.divider)
         val row: View = view
         var animator: ValueAnimator? = null
     }
@@ -80,27 +82,27 @@ class ZmanAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
         holder.label.text = item.label
+        holder.label.isSelected = true // starts the scrolling of long names
         holder.time.text = item.time
-        holder.nextBadge.visibility = if (item.isNext) View.VISIBLE else View.GONE
+        holder.nextBadge.visibility = if (item.isNext) View.VISIBLE else View.INVISIBLE
         if (item.isNext) {
-            holder.row.setBackgroundColor(0xFFFFF3CD.toInt())
+            holder.row.setBackgroundResource(R.drawable.bg_row_next)
+            holder.divider.visibility = View.INVISIBLE
             holder.label.setTypeface(null, android.graphics.Typeface.BOLD)
             holder.time.setTypeface(null, android.graphics.Typeface.BOLD)
         } else {
             holder.row.setBackgroundColor(0x00000000)
+            holder.divider.visibility = View.VISIBLE
             holder.label.setTypeface(null, android.graphics.Typeface.NORMAL)
             holder.time.setTypeface(null, android.graphics.Typeface.NORMAL)
         }
 
         holder.animator?.cancel()
         holder.animator = null
-        holder.timeInfo.layoutParams = holder.timeInfo.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
-        if (item.label in expandedLabels) {
-            holder.timeInfo.text = timeInfoString(item)
-            holder.timeInfo.visibility = View.VISIBLE
-        } else {
-            holder.timeInfo.visibility = View.GONE
-        }
+        holder.detail.layoutParams = holder.detail.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+        val expanded = item.label in expandedLabels
+        holder.timeInfo.text = if (expanded) timeInfoString(item) else ""
+        holder.detail.visibility = if (expanded || item.isNext) View.VISIBLE else View.GONE
 
         holder.row.setOnClickListener {
             val open = item.label !in expandedLabels
@@ -118,38 +120,52 @@ class ZmanAdapter(
         }
     }
 
+    /** Opens or closes a row where it is, without moving the list. */
     private fun slide(holder: ViewHolder, item: ZmanRowItem, open: Boolean) {
-        val info = holder.timeInfo
-        val from = if (info.visibility == View.VISIBLE) info.height else 0
-        holder.animator?.cancel()
-        if (open) info.text = timeInfoString(item)
+        // The next zman already has the second line, so only its text changes.
+        if (item.isNext) {
+            holder.timeInfo.text = if (open) timeInfoString(item) else ""
+            return
+        }
 
-        info.layoutParams = info.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
-        info.measure(
+        val detail = holder.detail
+        val from = if (detail.visibility == View.VISIBLE) detail.height else 0
+        holder.animator?.cancel()
+        if (open) holder.timeInfo.text = timeInfoString(item)
+
+        detail.layoutParams = detail.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+        detail.measure(
             View.MeasureSpec.makeMeasureSpec(holder.row.width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         )
-        val to = if (open) info.measuredHeight else 0
-        info.layoutParams = info.layoutParams.apply { height = from }
-        info.visibility = View.VISIBLE
+        val to = if (open) detail.measuredHeight else 0
+        detail.layoutParams = detail.layoutParams.apply { height = from }
+        detail.visibility = View.VISIBLE
 
         holder.animator = ValueAnimator.ofInt(from, to).apply {
             duration = 200
             addUpdateListener { step ->
-                info.layoutParams = info.layoutParams.apply { height = step.animatedValue as Int }
+                detail.layoutParams = detail.layoutParams.apply { height = step.animatedValue as Int }
             }
             addListener(object : AnimatorListenerAdapter() {
                 private var cancelled = false
                 override fun onAnimationCancel(animation: Animator) { cancelled = true }
                 override fun onAnimationEnd(animation: Animator) {
                     if (cancelled) return
-                    if (!open) info.visibility = View.GONE
-                    info.layoutParams = info.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
-                    if (holder.row.isFocused) center(holder.row)
+                    if (!open) detail.visibility = View.GONE
+                    detail.layoutParams = detail.layoutParams.apply { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+                    if (open) holder.row.post { revealBottom(holder.row) }
                 }
             })
             start()
         }
+    }
+
+    /** Only if the opened row is cut off at the bottom: scrolls just enough to show it. */
+    private fun revealBottom(row: View) {
+        val list = row.parent as? RecyclerView ?: return
+        val hidden = row.bottom - list.height
+        if (hidden > 0) list.smoothScrollBy(0, hidden)
     }
 
     override fun getItemCount(): Int = items.size
