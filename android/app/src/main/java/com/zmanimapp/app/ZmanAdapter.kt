@@ -94,12 +94,13 @@ class ZmanAdapter(
             holder.divider.visibility = View.INVISIBLE
             holder.label.setTypeface(null, android.graphics.Typeface.BOLD)
             holder.time.setTypeface(null, android.graphics.Typeface.BOLD)
-            holder.label.setTextColor(ContextCompat.getColor(ctx, R.color.zg_white))
-            holder.time.setTextColor(ContextCompat.getColor(ctx, R.color.zg_white))
-            holder.timeInfo.setTextColor(ContextCompat.getColor(ctx, R.color.zg_gold))
+            holder.label.setTextColor(ContextCompat.getColor(ctx, R.color.zg_primary))
+            holder.time.setTextColor(ContextCompat.getColor(ctx, R.color.zg_primary))
+            holder.timeInfo.setTextColor(ContextCompat.getColor(ctx, R.color.zg_gold_text))
         } else {
             holder.row.setBackgroundColor(0x00000000)
-            holder.divider.visibility = View.VISIBLE
+            // No line right above the highlighted row, so nothing touches its edge.
+            holder.divider.visibility = if (items.getOrNull(position + 1)?.isNext == true) View.INVISIBLE else View.VISIBLE
             holder.label.setTypeface(null, android.graphics.Typeface.NORMAL)
             holder.time.setTypeface(null, android.graphics.Typeface.NORMAL)
             val text = if (passed) R.color.zg_past else R.color.zg_foreground
@@ -122,7 +123,25 @@ class ZmanAdapter(
             if (open) expandedLabels.add(item.label) else expandedLabels.remove(item.label)
             slide(holder, item, open)
         }
-        holder.row.setOnFocusChangeListener { view, focused -> if (focused) center(view) }
+        holder.row.setOnFocusChangeListener { view, focused ->
+            if (focused) center(view)
+            hideDividersAround(holder, view, focused)
+        }
+    }
+
+    /** While a row has d-pad focus, the lines above and below it are hidden so none poke out of its outline. */
+    private fun hideDividersAround(holder: ViewHolder, view: View, focused: Boolean) {
+        val position = holder.bindingAdapterPosition
+        if (position == RecyclerView.NO_POSITION) return
+        val list = view.parent as? RecyclerView
+        val above = list?.findViewHolderForAdapterPosition(position - 1) as? ViewHolder
+        if (above != null && items.getOrNull(position)?.isNext != true) {
+            above.divider.visibility = if (focused || items[position].isNext) View.INVISIBLE else View.VISIBLE
+        }
+        holder.divider.visibility = when {
+            focused || items[position].isNext || items.getOrNull(position + 1)?.isNext == true -> View.INVISIBLE
+            else -> View.VISIBLE
+        }
     }
 
     /** Scrolls so the given row sits in the middle of the list (as far as the ends allow). */

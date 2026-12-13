@@ -21,7 +21,7 @@
     <color name="zg_hebrew_yellow">#8A6D2F</color>
 
     <!-- Next-zman highlight (accent at 10% opacity, per ZmanRow.jsx) -->
-    <color name="zg_next_bg">#1B2A4A</color>
+    <color name="zg_next_bg">#F6ECD3</color>
     <color name="zg_next_text">#3B2D0A</color>
 
     <!-- Shabbat / Omer banners -->
@@ -45,4 +45,5 @@
     <color name="zg_gold_text">#8A6D2F</color>
     <color name="zg_past">#9A9486</color>
     <color name="zg_faded">#C9C3B4</color>
+    <color name="zg_gold_badge">#DDB866</color>
 </resources>
