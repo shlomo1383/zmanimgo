@@ -102,15 +102,35 @@ class MainActivity : AppCompatActivity() {
         recyclerView.adapter = adapter
 
         findViewById<View>(R.id.refreshButtonBox).setOnClickListener { handleReload() }
-        findViewById<ImageButton>(R.id.editLocationButton).setOnClickListener { showLocationDialog() }
+        findViewById<View>(R.id.locationRow).setOnClickListener { showLocationDialog() }
+        findViewById<View>(R.id.zmanimCard).clipToOutline = true
         findViewById<ImageButton>(R.id.settingsButton).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         findViewById<View>(R.id.dateRow).setOnClickListener {
-            if (SettingsManager.load(this).useHebrewCalendar) showHebrewDatePicker() else showCustomDatePicker()
+            val dialog = readyDatePicker ?: buildDatePicker()
+            readyDatePicker = null
+            dialog.show()
         }
 
         requestLocationOrFallback()
+    }
+
+    // The calendar is built ahead of time so it opens as soon as the date is pressed.
+    private var readyDatePicker: AlertDialog? = null
+    private val prepareDatePicker = Runnable { readyDatePicker = buildDatePicker() }
+
+    private fun scheduleDatePickerBuild() {
+        readyDatePicker = null
+        recyclerView.removeCallbacks(prepareDatePicker)
+        recyclerView.post(prepareDatePicker)
+    }
+
+    private fun buildDatePicker(): AlertDialog {
+        val dialog = if (SettingsManager.load(this).useHebrewCalendar) buildHebrewDatePicker() else buildCustomDatePicker()
+        dialog.window?.setWindowAnimations(0)
+        dialog.setOnDismissListener { scheduleDatePickerBuild() }
+        return dialog
     }
 
     override fun onResume() {
@@ -374,7 +394,7 @@ class MainActivity : AppCompatActivity() {
         return fl
     }
 
-    private fun showHebrewDatePicker() {
+    private fun buildHebrewDatePicker(): AlertDialog {
         val jFormatter = com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter().apply { isHebrewFormat = true }
         val viewJewish = com.kosherjava.zmanim.hebrewcalendar.JewishDate()
         val selCal = Calendar.getInstance()
@@ -520,10 +540,10 @@ class MainActivity : AppCompatActivity() {
             refreshGrid()
         }
         refreshGrid()
-        dialog.show()
+        return dialog
     }
 
-    private fun showCustomDatePicker() {
+    private fun buildCustomDatePicker(): AlertDialog {
         val viewMonth = Calendar.getInstance()
         viewMonth.time = selectedDate
         viewMonth.set(Calendar.DAY_OF_MONTH, 1)
@@ -666,7 +686,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         refreshGrid()
-        dialog.show()
+        return dialog
     }
 
     private fun loadZmanim() {
@@ -748,6 +768,7 @@ class MainActivity : AppCompatActivity() {
             }
 
         adapter.updateItems(rows)
+        scheduleDatePickerBuild()
     }
 
     private fun isSameDay(a: Date, b: Date): Boolean {

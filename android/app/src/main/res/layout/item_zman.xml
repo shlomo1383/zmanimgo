@@ -11,11 +11,11 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="34dp"
+        android:minHeight="30dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp">
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp">
         <View
             android:id="@+id/accentBar"
             android:layout_width="3dp"
@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:paddingEnd="8dp"
-            android:textSize="13sp"
+            android:textSize="12sp"
             android:textColor="@color/zg_foreground"
             android:ellipsize="end"
             android:maxLines="1" />
@@ -42,7 +42,7 @@
                 android:id="@+id/zmanTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold"
                 android:textColor="@color/zg_primary"
                 android:fontFeatureSettings="tnum" />
@@ -64,8 +64,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="end"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
         android:paddingBottom="6dp"
         android:textSize="11sp"
         android:textColor="@color/zg_muted_foreground"
@@ -74,6 +74,6 @@
         android:id="@+id/divider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="10dp"
         android:background="@color/zg_border" />
 </LinearLayout>
