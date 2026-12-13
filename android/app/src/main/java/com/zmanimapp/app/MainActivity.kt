@@ -472,8 +472,11 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    /** One month as the calendar shows it. A null day is an empty square. */
-    private class CalendarMonth(val title: String, val days: List<Pair<String, Date>?>)
+    /** One square of the calendar. Days from the neighbouring months are shown faded and can't be picked. */
+    private class CalDay(val label: String, val date: Date, val inMonth: Boolean)
+
+    /** One month as the calendar shows it, always 42 squares (six weeks) so the pop-up never changes size. */
+    private class CalendarMonth(val title: String, val days: List<CalDay>)
 
     private fun buildHebrewDatePicker(): DatePopup {
         val formatter = com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter().apply { isHebrewFormat = true }
@@ -484,9 +487,11 @@ class MainActivity : AppCompatActivity() {
         val month = {
             val day = com.kosherjava.zmanim.hebrewcalendar.JewishDate()
             day.setJewishDate(view.jewishYear, view.jewishMonth, 1)
-            val days = MutableList<Pair<String, Date>?>(day.gregorianCalendar.get(Calendar.DAY_OF_WEEK) - 1) { null }
-            for (number in 1..day.daysInJewishMonth) {
-                days.add(formatter.formatHebrewNumber(number) to day.gregorianCalendar.time)
+            repeat(day.gregorianCalendar.get(Calendar.DAY_OF_WEEK) - 1) { day.back() }
+            val days = mutableListOf<CalDay>()
+            repeat(42) {
+                val inMonth = day.jewishMonth == view.jewishMonth && day.jewishYear == view.jewishYear
+                days.add(CalDay(formatter.formatHebrewNumber(day.jewishDayOfMonth), day.gregorianCalendar.time, inMonth))
                 day.forward(Calendar.DATE, 1)
             }
             CalendarMonth(formatter.formatMonth(view) + " " + formatter.formatHebrewNumber(view.jewishYear), days)
@@ -511,9 +516,11 @@ class MainActivity : AppCompatActivity() {
 
         val month = {
             val day = view.clone() as Calendar
-            val days = MutableList<Pair<String, Date>?>(day.get(Calendar.DAY_OF_WEEK) - 1) { null }
-            for (number in 1..view.getActualMaximum(Calendar.DAY_OF_MONTH)) {
-                days.add(number.toString() to day.time)
+            day.add(Calendar.DAY_OF_MONTH, -(day.get(Calendar.DAY_OF_WEEK) - 1))
+            val days = mutableListOf<CalDay>()
+            repeat(42) {
+                val inMonth = day.get(Calendar.MONTH) == view.get(Calendar.MONTH)
+                days.add(CalDay(day.get(Calendar.DAY_OF_MONTH).toString(), day.time, inMonth))
                 day.add(Calendar.DAY_OF_MONTH, 1)
             }
             CalendarMonth(SimpleDateFormat("MMMM yyyy", Locale.US).format(view.time), days)
@@ -620,8 +627,12 @@ class MainActivity : AppCompatActivity() {
                     val slot = FrameLayout(this)
                     val day = shown.days.getOrNull(week * 7 + column)
                     if (day != null) {
-                        val date = day.second
-                        val circle = calendarText(day.first, 12f, color(R.color.zg_foreground))
+                        val date = day.date
+                        val circle = calendarText(day.label, 12f, color(R.color.zg_foreground))
+                        if (!day.inMonth) {
+                            circle.setTextColor(color(R.color.zg_faded))
+                            slot.addView(circle, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+                        } else {
                         if (isSameDay(date, selectedDate)) {
                             circle.background = oval(color(R.color.zg_primary))
                             circle.setTextColor(color(R.color.zg_white))
@@ -640,6 +651,7 @@ class MainActivity : AppCompatActivity() {
                             dialog.dismiss()
                         }
                         slot.addView(circle, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+                        }
                     }
                     row.addView(slot, LinearLayout.LayoutParams(0, dp(30), 1f))
                 }

@@ -43,10 +43,10 @@
             android:gravity="center"
             android:text="ZmanimGo"
             android:textColor="@color/zg_white"
-            android:textSize="17sp"
+            android:textSize="24sp"
             android:maxLines="1"
-            android:letterSpacing="0.03"
-            android:fontFamily="sans-serif-medium" />
+            android:textStyle="bold"
+            android:fontFamily="cursive" />
 
         <ImageButton
             android:id="@+id/settingsButton"
@@ -81,6 +81,7 @@
 
             <LinearLayout
                 android:id="@+id/locationRow"
+                android:nextFocusUp="@+id/settingsButton"
                 android:foreground="@drawable/focus_outline"
                 android:layout_width="match_parent"
                 android:layout_height="28dp"

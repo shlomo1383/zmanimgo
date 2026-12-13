@@ -44,4 +44,5 @@
     <color name="zg_gold">#E6C887</color>
     <color name="zg_gold_text">#8A6D2F</color>
     <color name="zg_past">#9A9486</color>
+    <color name="zg_faded">#C9C3B4</color>
 </resources>
