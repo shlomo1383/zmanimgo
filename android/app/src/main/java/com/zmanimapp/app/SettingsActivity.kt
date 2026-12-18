@@ -1,4 +1,4 @@
-﻿package com.zmanimapp.app
+package com.zmanimapp.app
 
 import android.Manifest
 import android.content.Intent
@@ -20,6 +20,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 
 class SettingsActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(ScreenFit.wrap(newBase))
+    }
+
 
     private lateinit var settings: ZmanimSettings
     private lateinit var zmanimCountLabel: TextView

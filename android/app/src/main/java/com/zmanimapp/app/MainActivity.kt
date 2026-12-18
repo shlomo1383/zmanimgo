@@ -45,6 +45,10 @@ import java.util.Locale
 import kotlin.math.abs
 
 class MainActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(ScreenFit.wrap(newBase))
+    }
+
 
     private lateinit var locationText: TextView
     private lateinit var dateText: TextView

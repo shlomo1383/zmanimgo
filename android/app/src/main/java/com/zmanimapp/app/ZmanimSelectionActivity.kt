@@ -1,4 +1,4 @@
-﻿package com.zmanimapp.app
+package com.zmanimapp.app
 
 import android.graphics.Typeface
 import android.graphics.drawable.Animatable
@@ -15,6 +15,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 
 class ZmanimSelectionActivity : AppCompatActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(ScreenFit.wrap(newBase))
+    }
+
 
     private lateinit var settings: ZmanimSettings
 
