@@ -167,7 +167,7 @@ class ZmanimSelectionActivity : AppCompatActivity() {
 
         scroll.addView(content)
         root.addView(scroll)
-        setContentView(root)
+        setContentView(root); ScreenFit.padForSystemBars(this)
         content.post { firstRow?.requestFocus() }
     }
 }

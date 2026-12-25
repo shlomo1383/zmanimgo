@@ -255,7 +255,7 @@ class SettingsActivity : AppCompatActivity() {
         content.addView(notifCard)
 
         root.addView(content)
-        setContentView(root)
+        setContentView(root); ScreenFit.padForSystemBars(this)
         zmanimNavRow.post { zmanimNavRow.requestFocus() }
     }
 
