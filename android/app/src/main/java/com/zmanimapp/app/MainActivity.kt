@@ -130,7 +130,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<ImageButton>(R.id.settingsButton).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-        findViewById<View>(R.id.dateRow).setOnClickListener {
+        addDayArrows(); findViewById<View>(R.id.dateRow).setOnClickListener {
             val pressed = SystemClock.uptimeMillis()
             val prebuilt = datePopup != null && datePopupKey == currentDatePopupKey()
             if (!prebuilt) buildDatePopup()
@@ -141,6 +141,73 @@ class MainActivity : AppCompatActivity() {
         }
 
         startWithSavedLocation()
+    }
+
+    private fun shiftDay(days: Int) {
+        selectedDate = Calendar.getInstance().apply { time = selectedDate; add(Calendar.DAY_OF_MONTH, days) }.time
+        followingToday = isSameDay(selectedDate, Date())
+        loadZmanim()
+    }
+
+    private fun addDayArrows() {
+        val row = findViewById<LinearLayout>(R.id.dateRow)
+        row.removeViewAt(0) // the calendar icon, to make room
+        row.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        row.setPadding(0, 0, 0, 0)
+        fun arrow(icon: Int, label: String, days: Int) = ImageView(this).apply {
+            setImageResource(icon)
+            setColorFilter(color(R.color.zg_gold_text))
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            contentDescription = label
+            setOnClickListener { shiftDay(days) }
+            isFocusable = false
+        }
+        row.addView(arrow(R.drawable.ic_chevron_left, "Previous day", -1), 0, LinearLayout.LayoutParams(dp(28), dp(28)))
+        row.addView(arrow(R.drawable.ic_chevron_right, "Next day", 1), LinearLayout.LayoutParams(dp(28), dp(28)))
+    }
+
+    private var downX = 0f
+    private var downY = 0f
+    private var swiping = false
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        val dx = ev.x - downX
+        val dy = ev.y - downY
+        when (ev.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                downX = ev.x
+                downY = ev.y
+                swiping = false
+            }
+            android.view.MotionEvent.ACTION_MOVE ->
+                if (!swiping && abs(dx) > dp(24) && abs(dx) > abs(dy) * 1.5f) {
+                    swiping = true
+                    // So the swipe doesn't also count as a tap on whatever is under it.
+                    val cancel = android.view.MotionEvent.obtain(ev)
+                    cancel.action = android.view.MotionEvent.ACTION_CANCEL
+                    super.dispatchTouchEvent(cancel)
+                    cancel.recycle()
+                }
+            android.view.MotionEvent.ACTION_UP ->
+                if (swiping) {
+                    swiping = false
+                    if (abs(dx) > dp(50)) shiftDay(if (dx < 0) 1 else -1)
+                    return true
+                }
+        }
+        return if (swiping) true else super.dispatchTouchEvent(ev)
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        val k = event.keyCode
+        val sideways = k == android.view.KeyEvent.KEYCODE_DPAD_LEFT || k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+        if (sideways && (currentFocus?.id == R.id.dateRow || recyclerView.hasFocus())) {
+            if (event.action == android.view.KeyEvent.ACTION_DOWN) {
+                shiftDay(if (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1)
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     // The calendar is built ahead of time so it opens as soon as the date is pressed.
@@ -158,7 +225,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun scheduleDatePopupBuild() {
         recyclerView.removeCallbacks(prepareDatePopup)
-        recyclerView.post(prepareDatePopup)
+        recyclerView.postDelayed(prepareDatePopup, 400)
     }
 
     private fun buildDatePopup() {
@@ -712,7 +779,7 @@ class MainActivity : AppCompatActivity() {
             val fetchDate = selectedDate
             Thread {
                 val parsha = fetchParshaName(fetchLat, fetchLng, fetchDate)
-                if (parsha != null) {
+                if (parsha != null && fetchDate == selectedDate) {
                     runOnUiThread {
                         parshahText.text = "Parshas $parsha  \u2022  Candle Lighting: $candleTimeStr"
                         parshahText.isSelected = true
