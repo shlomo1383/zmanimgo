@@ -13,7 +13,14 @@ object ScreenFit {
 
     /** Android 15+ draws apps behind the system bars, so keep the content clear of them. */
     fun padForSystemBars(activity: android.app.Activity) {
-        if (android.os.Build.VERSION.SDK_INT < 35) return
+        if (android.os.Build.VERSION.SDK_INT < 35) {
+            val w = activity.window
+            w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+            w.statusBarColor = activity.getColor(R.color.zg_primary)
+            w.decorView.systemUiVisibility =
+                w.decorView.systemUiVisibility and android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+            return
+        }
         val content = activity.findViewById<android.view.View>(android.R.id.content)
         val header = activity.getColor(R.color.zg_primary)
         val page = activity.getColor(R.color.zg_background)

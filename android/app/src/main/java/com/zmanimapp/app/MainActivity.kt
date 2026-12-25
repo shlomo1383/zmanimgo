@@ -742,7 +742,7 @@ class MainActivity : AppCompatActivity() {
         val lng = currentLng ?: return
 
         val dateFmt = SimpleDateFormat("EEE, MMM d, yyyy", Locale.US)
-        dateText.text = dateFmt.format(selectedDate)
+        dateText.text = SimpleDateFormat(if (Calendar.getInstance().apply { time = selectedDate }.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR)) "EEE, MMM d" else "MMM d, yyyy", Locale.US).format(selectedDate)
 
         val hebrewInfo = HebrewDateHelper.getInfo(selectedDate)
         hebrewDateText.text = hebrewInfo.hebrewText
