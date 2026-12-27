@@ -22,6 +22,7 @@ object NextZmanNotification {
     /** Shows the next of the picked zmanim, and sets an alarm to move on when it passes. */
     @JvmStatic
     fun update(context: Context) {
+        ZmanWidget.update(context)
         val settings = SettingsManager.load(context)
         if (!settings.nextZmanNotification) {
             cancel(context)

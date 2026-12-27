@@ -49,6 +49,14 @@
             android:name=".ZmanimSelectionActivity"
             android:theme="@style/AppTheme.NoActionBar"
             android:exported="false" />
+        <receiver android:name=".ZmanWidgetProvider" android:label="Next Zman" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/zman_widget_info" />
+        </receiver>
     </application>
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />

@@ -35,7 +35,7 @@ object ZmanimCalculator {
             "minchaKetana" to cal.minchaKetana,
             "plagHaminchaBaalHatanya" to cal.plagHaminchaBaalHatanya,
             "plagHaMincha" to cal.plagHamincha,
-            "candleLighting" to cal.candleLighting,
+            "candleLighting" to if (isCandleDay(calendar)) cal.candleLighting else null,
             "sunset" to cal.sunset,
             "tzeit85deg" to cal.tzaisGeonim8Point5Degrees,
             "tzaisBaalHatanya" to cal.tzaisBaalHatanya,
@@ -52,5 +52,14 @@ object ZmanimCalculator {
         } else null
 
         return times
+    }
+
+    /** Friday, or a weekday Erev Yom Tov. */
+    private fun isCandleDay(day: Calendar): Boolean {
+        val weekday = day.get(Calendar.DAY_OF_WEEK)
+        if (weekday == Calendar.FRIDAY) return true
+        if (weekday == Calendar.SATURDAY) return false
+        val jewish = com.kosherjava.zmanim.hebrewcalendar.JewishCalendar(day)
+        return jewish.isErevYomTov && !jewish.isYomTovAssurBemelacha
     }
 }
