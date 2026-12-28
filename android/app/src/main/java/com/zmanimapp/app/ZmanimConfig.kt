@@ -51,6 +51,31 @@ object ZmanimConfig {
         "tzeit85deg"
     )
 
-    fun labelFor(key: String): String =
-        ALL_ZMANIM.find { it.key == key }?.label ?: key
+    /** The zmanim that are a number of degrees, with the usual value. */
+    val DEFAULT_DEGREES: Map<String, Double> = linkedMapOf(
+        "alosBaalHatanya" to 16.9,
+        "alotHaShachar" to 16.1,
+        "misheyakirMachmir" to 11.5,
+        "misheyakir" to 10.2,
+        "tzaisBaalHatanya" to 6.0,
+        "tzeit85deg" to 8.5,
+        "tzeit7083deg" to 7.083
+    )
+
+    fun degreesText(value: Double): String =
+        java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
+
+    fun labelFor(key: String, custom: Map<String, Double> = emptyMap()): String {
+        val label = ALL_ZMANIM.find { it.key == key }?.label ?: return key
+        val degrees = custom[key] ?: return label
+        return label.replace(Regex("[\\d.]+\u00B0"), "${degreesText(degrees)}\u00B0")
+    }
+
+    fun noteFor(config: ZmanConfig, custom: Map<String, Double>): String {
+        val degrees = custom[config.key] ?: return config.note
+        val text = "${degreesText(degrees)} degrees"
+        val number = Regex("[\\d.]+ degrees")
+        return if (number.containsMatchIn(config.note)) config.note.replace(number, text)
+        else "${config.note}, $text"
+    }
 }

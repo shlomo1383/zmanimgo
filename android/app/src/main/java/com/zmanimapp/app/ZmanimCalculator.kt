@@ -8,7 +8,14 @@ import java.util.TimeZone
 
 object ZmanimCalculator {
 
-    fun calculate(lat: Double, lng: Double, date: Date, timeZone: TimeZone = TimeZone.getDefault()): Map<String, Date?> {
+    @JvmOverloads
+    fun calculate(
+        lat: Double,
+        lng: Double,
+        date: Date,
+        timeZone: TimeZone = TimeZone.getDefault(),
+        customDegrees: Map<String, Double> = emptyMap()
+    ): Map<String, Date?> {
         val geo = GeoLocation("", lat, lng, 0.0, timeZone)
         val cal = ComplexZmanimCalendar(geo)
         val calendar = Calendar.getInstance(timeZone)
@@ -42,6 +49,13 @@ object ZmanimCalculator {
             "tzeit7083deg" to cal.tzaisGeonim7Point083Degrees,
             "tzeit72min" to cal.tzais72
         )
+
+        // The user's own degrees replace the usual ones. 90 degrees is the horizon.
+        for ((key, degrees) in customDegrees) {
+            if (key !in times) continue
+            times[key] = if (key.startsWith("tz")) cal.getSunsetOffsetByDegrees(90 + degrees)
+                else cal.getSunriseOffsetByDegrees(90 + degrees)
+        }
 
         // Bein Hashmashos: midpoint of Sunset -> Tzais (Baal HaTanya), same
         // approach as the web app - a transparent default, not a psak.

@@ -133,8 +133,8 @@ class ZmanimSelectionActivity : AppCompatActivity() {
                 names.orientation = LinearLayout.VERTICAL
                 names.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     .apply { marginEnd = dp(8) }
-                val name = scrollingText(z.label, 12f, R.color.zg_foreground)
-                val note = scrollingText(z.note, 10f, R.color.zg_muted_foreground)
+                val name = scrollingText(ZmanimConfig.labelFor(z.key, settings.customDegrees), 12f, R.color.zg_foreground)
+                val note = scrollingText(ZmanimConfig.noteFor(z, settings.customDegrees), 10f, R.color.zg_muted_foreground)
                 names.addView(name)
                 names.addView(note)
 

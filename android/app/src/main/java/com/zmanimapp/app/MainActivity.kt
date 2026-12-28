@@ -795,8 +795,8 @@ class MainActivity : AppCompatActivity() {
         val hebrewInfo = HebrewDateHelper.getInfo(selectedDate)
         hebrewDateText.text = hebrewInfo.hebrewText
 
-        val times = ZmanimCalculator.calculate(lat, lng, selectedDate)
         val settings = SettingsManager.load(this)
+        val times = ZmanimCalculator.calculate(lat, lng, selectedDate, customDegrees = settings.customDegrees)
 
         val timeFmt = SimpleDateFormat("h:mm a", Locale.US)
         val now = Date()
@@ -852,7 +852,7 @@ class MainActivity : AppCompatActivity() {
             .map { config ->
                 val t = times[config.key]!!
                 ZmanRowItem(
-                    label = config.label,
+                    label = ZmanimConfig.labelFor(config.key, settings.customDegrees),
                     time = timeFmt.format(t),
                     rawTime = t,
                     isNext = config.key == soonestKey

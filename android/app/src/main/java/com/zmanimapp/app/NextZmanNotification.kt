@@ -23,6 +23,7 @@ object NextZmanNotification {
     @JvmStatic
     fun update(context: Context) {
         ZmanWidget.update(context)
+        ZmanAlarms.scheduleAll(context)
         val settings = SettingsManager.load(context)
         if (!settings.nextZmanNotification) {
             cancel(context)
@@ -38,7 +39,7 @@ object NextZmanNotification {
         var tomorrow = false
         for (daysAhead in 0..1) {
             val day = Calendar.getInstance().apply { add(Calendar.DATE, daysAhead) }.time
-            val times = ZmanimCalculator.calculate(lat, lng, day)
+            val times = ZmanimCalculator.calculate(lat, lng, day, customDegrees = settings.customDegrees)
             next = settings.mainScreenZmanim
                 .mapNotNull { key -> times[key]?.let { key to it } }
                 .filter { it.second.after(now) }
@@ -70,7 +71,7 @@ object NextZmanNotification {
             NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_clock)
                 .setContentTitle("Next Zman")
-                .setContentText("$prefix${ZmanimConfig.labelFor(found.first)} - $time")
+                .setContentText("$prefix${ZmanimConfig.labelFor(found.first, settings.customDegrees)} - $time")
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(PendingIntent.getActivity(context, 0, openApp, flags()))

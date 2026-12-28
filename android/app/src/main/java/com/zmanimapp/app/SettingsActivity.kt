@@ -198,7 +198,15 @@ class SettingsActivity : AppCompatActivity() {
         hebrewCalRow.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) }
         content.addView(hebrewCalRow)
 
+        val degreesRow = navRow("Custom Degrees", "Alos, Misheyakir and Tzeis") {
+            openOptions(ZmanOptionsActivity.DEGREES)
+        }
+        content.addView(degreesRow)
+
         content.addView(sectionHeader("Notifications"))
+        content.addView(navRow("Zman Alarms", "Ring before any zman") {
+            openOptions(ZmanOptionsActivity.ALARMS)
+        })
         val notifCard = LinearLayout(this)
         notifCard.orientation = LinearLayout.VERTICAL
         notifCard.background = roundRect(color(R.color.zg_card), 12, color(R.color.zg_border), 1)
@@ -254,9 +262,48 @@ class SettingsActivity : AppCompatActivity() {
 
         content.addView(notifCard)
 
-        root.addView(content)
+        val scroll = CenteringScrollView(this)
+        scroll.isFocusable = false
+        scroll.addView(content)
+        root.addView(scroll)
         setContentView(root); ScreenFit.padForSystemBars(this)
         zmanimNavRow.post { zmanimNavRow.requestFocus() }
+    }
+
+    private fun openOptions(mode: String) {
+        startActivity(Intent(this, ZmanOptionsActivity::class.java).putExtra(ZmanOptionsActivity.MODE, mode))
+    }
+
+    private fun navRow(title: String, subtitle: String, onClick: () -> Unit): LinearLayout {
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.background = roundRect(color(R.color.zg_card), 12, color(R.color.zg_border), 1)
+        row.setPadding(dp(8), dp(6), dp(8), dp(6))
+        row.isClickable = true
+        row.isFocusable = true
+        row.foreground = ContextCompat.getDrawable(this, R.drawable.focus_outline)
+        row.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { topMargin = dp(4) }
+
+        val textCol = LinearLayout(this)
+        textCol.orientation = LinearLayout.VERTICAL
+        textCol.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        textCol.addView(TextView(this).apply {
+            text = title
+            textSize = 12f
+            setTextColor(color(R.color.zg_foreground))
+        })
+        textCol.addView(TextView(this).apply {
+            text = subtitle
+            textSize = 10.5f
+            setTextColor(color(R.color.zg_muted_foreground))
+            setPadding(0, dp(1), 0, 0)
+        })
+        row.addView(textCol)
+        row.addView(iconView(R.drawable.ic_chevron_right, 16, color(R.color.zg_muted_foreground)))
+        row.setOnClickListener { onClick() }
+        return row
     }
 
     override fun onResume() {

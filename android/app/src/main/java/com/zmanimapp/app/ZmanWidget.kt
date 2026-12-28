@@ -50,16 +50,18 @@ object ZmanWidget {
 
         if (lat != null && lng != null) {
             place = prefs.getString("zgo_last_name", null) ?: "Saved location"
-            val picked = SettingsManager.load(context).mainScreenZmanim
+            val settings = SettingsManager.load(context)
+            val picked = settings.mainScreenZmanim
             val now = Date()
             for (daysAhead in 0..1) {
                 val day = Calendar.getInstance().apply { add(Calendar.DATE, daysAhead) }.time
-                val times = ZmanimCalculator.calculate(lat, lng, day)
+                val times = ZmanimCalculator.calculate(lat, lng, day, customDegrees = settings.customDegrees)
                 val next = picked
                     .mapNotNull { key -> times[key]?.let { key to it } }
                     .filter { it.second.after(now) }
                     .minByOrNull { it.second.time } ?: continue
-                name = ZmanimConfig.labelFor(next.first).removeSuffix(" (16.1\u00B0)")
+                name = ZmanimConfig.labelFor(next.first, settings.customDegrees)
+                    .replace(Regex(" \\([\\d.]+\u00B0\\)"), "")
                 time = SimpleDateFormat("h:mm a", Locale.US).format(next.second)
                 if (daysAhead == 1) name = "Tomorrow: $name"
                 Alarms.set(alarms, AlarmManager.RTC_WAKEUP, next.second.time + 1000, tick)
