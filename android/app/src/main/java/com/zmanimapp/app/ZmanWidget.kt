@@ -29,7 +29,13 @@ object ZmanWidget {
             return
         }
 
-        val views = RemoteViews(context.packageName, R.layout.widget_zman)
+        val style = context.getSharedPreferences("widget", Context.MODE_PRIVATE)
+        val layout = when (style.getInt("size", 1)) {
+            0 -> R.layout.widget_zman_small
+            2 -> R.layout.widget_zman_large
+            else -> R.layout.widget_zman
+        }
+        val views = RemoteViews(context.packageName, layout)
         val open = Intent(context, MainActivity::class.java)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, 2, open, FLAGS))
@@ -53,7 +59,7 @@ object ZmanWidget {
                     .mapNotNull { key -> times[key]?.let { key to it } }
                     .filter { it.second.after(now) }
                     .minByOrNull { it.second.time } ?: continue
-                name = ZmanimConfig.labelFor(next.first)
+                name = ZmanimConfig.labelFor(next.first).removeSuffix(" (16.1\u00B0)")
                 time = SimpleDateFormat("h:mm a", Locale.US).format(next.second)
                 if (daysAhead == 1) name = "Tomorrow: $name"
                 Alarms.set(alarms, AlarmManager.RTC_WAKEUP, next.second.time + 1000, tick)
@@ -61,6 +67,12 @@ object ZmanWidget {
             }
         }
 
+        val textColor = when (style.getInt("color", 0)) {
+            1 -> 0xFF000000.toInt()
+            2 -> 0xFFFFD27F.toInt()
+            else -> 0xFFFFFFFF.toInt()
+        }
+        for (id in listOf(R.id.widget_name, R.id.widget_time, R.id.widget_place)) views.setTextColor(id, textColor)
         views.setTextViewText(R.id.widget_name, name)
         views.setTextViewText(R.id.widget_time, time)
         views.setTextViewText(R.id.widget_place, place)

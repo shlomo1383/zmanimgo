@@ -5,17 +5,23 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:padding="4dp">
+    android:padding="0dp">
     <TextView android:id="@+id/widget_name"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="3"
-        android:gravity="center" android:maxLines="1" android:textColor="#FFFFFF"
-        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="24sp" />
+        android:gravity="center" android:maxLines="1" android:includeFontPadding="false"
+        android:fontFamily="sans-serif" android:textColor="#FFFFFF"
+        android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="2"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="16sp" />
     <TextView android:id="@+id/widget_time"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="4"
-        android:gravity="center" android:maxLines="1" android:textColor="#FFFFFF" android:textStyle="bold"
-        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10sp" android:autoSizeMaxTextSize="48sp" />
+        android:gravity="center" android:maxLines="1" android:includeFontPadding="false"
+        android:fontFamily="sans-serif-medium" android:textColor="#FFFFFF"
+        android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="2"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10sp" android:autoSizeMaxTextSize="26sp" />
     <TextView android:id="@+id/widget_place"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="2"
-        android:gravity="center" android:maxLines="1" android:textColor="#BBBBBB"
-        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="7sp" android:autoSizeMaxTextSize="16sp" />
+        android:gravity="center" android:maxLines="1" android:includeFontPadding="false"
+        android:fontFamily="sans-serif-light" android:textColor="#FFFFFF"
+        android:shadowColor="#99000000" android:shadowDy="1" android:shadowRadius="2"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="7sp" android:autoSizeMaxTextSize="12sp" />
 </LinearLayout>

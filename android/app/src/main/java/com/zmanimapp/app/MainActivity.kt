@@ -487,7 +487,55 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    /** A bare number is a postal code in many countries: try the phone's country, then the US. */
+    private fun searchPostalCode(query: String) {
+        Toast.makeText(this, "Searching...", Toast.LENGTH_SHORT).show()
+        val code = query.substringBefore('-')
+        val phone = getSystemService(TELEPHONY_SERVICE) as android.telephony.TelephonyManager
+        val home = listOf(phone.networkCountryIso, phone.simCountryIso, Locale.getDefault().country)
+            .firstOrNull { !it.isNullOrBlank() }?.lowercase(Locale.US) ?: "us"
+        val countries = if (code.length == 5) listOf(home, "us").distinct() else listOf(home)
+        Thread {
+            var found: Pair<Double, Double>? = null
+            for (country in countries) {
+                found = lookUpPostalCode(code, country)
+                if (found != null) break
+            }
+            val spot = found
+            val name = spot?.let { reverseGeocode(it.first, it.second) }
+            runOnUiThread {
+                if (spot != null) onLocationResolved(spot.first, spot.second, name)
+                else toast("Zip code not found. Check the internet, or add the country after a comma.")
+            }
+        }.start()
+    }
+
+    private fun lookUpPostalCode(code: String, country: String): Pair<Double, Double>? {
+        try {
+            val url = "https://nominatim.openstreetmap.org/search?postalcode=$code&countrycodes=$country&format=json&limit=1"
+            val conn = URL(url).openConnection() as HttpURLConnection
+            conn.connectTimeout = 8000
+            conn.readTimeout = 8000
+            conn.setRequestProperty("User-Agent", "ZmanimGoApp/1.0 (Android)")
+            val arr = org.json.JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
+            if (arr.length() > 0) {
+                val obj = arr.getJSONObject(0)
+                return obj.getString("lat").toDouble() to obj.getString("lon").toDouble()
+            }
+        } catch (e: Exception) { }
+        return try {
+            val countryName = Locale("", country).getDisplayCountry(Locale.US)
+            @Suppress("DEPRECATION")
+            val result = Geocoder(this, Locale.US).getFromLocationName("$code, $countryName", 1)?.firstOrNull()
+            result?.takeIf { it.countryCode.equals(country, true) }?.let { it.latitude to it.longitude }
+        } catch (e: Exception) { null }
+    }
+
     private fun searchCity(query: String) {
+        if (query.matches(Regex("\\d{4,7}|\\d{5}-\\d{4}"))) {
+            searchPostalCode(query)
+            return
+        }
         Toast.makeText(this, "Searching...", Toast.LENGTH_SHORT).show()
         Thread {
             var foundLat: Double? = null

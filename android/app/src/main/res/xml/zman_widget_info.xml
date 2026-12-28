@@ -5,4 +5,6 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_zman"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:configure="com.zmanimapp.app.WidgetSettingsActivity"
+    android:widgetFeatures="reconfigurable" />

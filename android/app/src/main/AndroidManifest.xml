@@ -49,6 +49,7 @@
             android:name=".ZmanimSelectionActivity"
             android:theme="@style/AppTheme.NoActionBar"
             android:exported="false" />
+        <activity android:name=".WidgetSettingsActivity" android:theme="@style/AppTheme.NoActionBar" android:exported="true" />
         <receiver android:name=".ZmanWidgetProvider" android:label="Next Zman" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
