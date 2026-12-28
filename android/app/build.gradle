@@ -8,8 +8,9 @@ android {
         applicationId = project.findProperty("appId") ?: "com.zmanimapp.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 6
         versionName "5.1"
+        def v = (versionName.tokenize('.') + ['0', '0']).take(3)*.toInteger()
+        versionCode = v[0] * 10000 + v[1] * 100 + v[2]
     }
     signingConfigs {
         debug {

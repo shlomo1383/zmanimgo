@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-java@v5
         with:
@@ -56,6 +58,15 @@ jobs:
         run: |
           if gh release view "v$VERSION" > /dev/null 2>&1; then
             echo "Release v$VERSION already exists. Raise versionName to publish a new one."
-          else
-            gh release create "v$VERSION" out/*.apk --target "$GITHUB_SHA" --title "ZmanimGo $VERSION" --notes-file RELEASE_NOTES.md
+            exit 0
           fi
+          PREV=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          {
+            echo "## What's new"
+            git log --no-merges --pretty='- %s' ${PREV:+$PREV..}HEAD
+            echo
+            echo "## Which file to download"
+            echo "- **zmanimgo-$VERSION.apk**: the regular app. Use this to update."
+            echo "- **zmanimgo-$VERSION-flip.apk**: for older flip phones that block the regular one. It installs as a separate app."
+          } > notes.md
+          gh release create "v$VERSION" out/*.apk --target "$GITHUB_SHA" --title "ZmanimGo $VERSION" --notes-file notes.md
