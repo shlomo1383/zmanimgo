@@ -5,7 +5,7 @@ android {
     namespace = "com.zmanimapp.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.zmanimapp.app"
+        applicationId = project.findProperty("appId") ?: "com.zmanimapp.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 6

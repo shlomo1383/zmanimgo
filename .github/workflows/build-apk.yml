@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -32,12 +32,30 @@ jobs:
           keytool -list -keystore "$RUNNER_TEMP/signing.keystore" -storepass android -alias androiddebugkey
           echo "DEBUG_KEYSTORE_FILE=$RUNNER_TEMP/signing.keystore" >> "$GITHUB_ENV"
 
-      - name: Build debug APK
+      - name: Build both APKs
         working-directory: android
-        run: bash gradlew assembleDebug --no-daemon
+        run: |
+          VERSION=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p ../out
+          bash gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "../out/zmanimgo-$VERSION.apk"
+          bash gradlew assembleDebug --no-daemon -PappId=com.android.cts.zmanimgo
+          cp app/build/outputs/apk/debug/app-debug.apk "../out/zmanimgo-$VERSION-flip.apk"
 
       - uses: actions/upload-artifact@v6
         with:
           name: zmanimgo-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: out/*.apk
           if-no-files-found: error
+
+      - name: Publish release for a new version
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "Release v$VERSION already exists. Raise versionName to publish a new one."
+          else
+            gh release create "v$VERSION" out/*.apk --target "$GITHUB_SHA" --title "ZmanimGo $VERSION" --notes-file RELEASE_NOTES.md
+          fi
